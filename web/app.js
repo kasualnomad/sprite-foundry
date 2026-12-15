@@ -1,0 +1,622 @@
+import { actor, terrain, styles, palette, colors, reduceColors, fill, hex } from './art.js'
+const $ = (id) => document.getElementById(id)
+function icon(el, name) {
+  const i = document.createElement('span')
+  i.className = 'icon'
+  i.style.setProperty('--icon', 'url(/icons/' + name + '.svg)')
+  el.prepend(i)
+}
+for (const el of document.querySelectorAll('[data-icon]')) icon(el, el.dataset.icon)
+function button(parent, text, fn, title = '') {
+  const el = document.createElement('button')
+  el.textContent = text
+  el.onclick = fn
+  el.title = title
+  $(parent).append(el)
+  return el
+}
+let timer
+function toast(message) {
+  $('toast').textContent = message
+  $('toast').hidden = false
+  clearTimeout(timer)
+  timer = setTimeout(() => ($('toast').hidden = true), 3300)
+}
+async function api(path, data) {
+  const res = await fetch(
+    '/' + path,
+    data
+      ? {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        }
+      : {},
+  )
+  if (!res.ok) throw Error((await res.json()).error || 'Request failed')
+  return path === 'pack' ? res.blob() : res.json()
+}
+function draw(frame, n, canvas = document.createElement('canvas')) {
+  canvas.width = canvas.height = n
+  const ctx = canvas.getContext('2d')
+  frame.forEach((c, i) => {
+    if (c) {
+      ctx.fillStyle = c
+      ctx.fillRect(i % n, Math.floor(i / n), 1, 1)
+    }
+  })
+  return canvas
+}
+function stamp(lines, cols, canvas) {
+  return draw(
+    lines
+      .join('')
+      .split('')
+      .map((c) => cols[c] || null),
+    lines.length,
+    canvas,
+  )
+}
+const fire = [
+  '......1.....',
+  '......11....',
+  '.....122....',
+  '..1.12221...',
+  '..11223211..',
+  '.1222332221.',
+  '.1223333221.',
+  '.1233443321.',
+  '.1234444321.',
+  '..12344321..',
+  '...122221...',
+  '....1111....',
+]
+stamp(fire, { 1: '#ef6941', 2: '#ff9949', 3: '#ffcd62', 4: '#fff3bc' }, $('logo'))
+const gem = [
+  '............',
+  '...000000...',
+  '..05666650..',
+  '.0564554450.',
+  '065445544350',
+  '044333333320',
+  '.0343333320.',
+  '..02333320..',
+  '...023320...',
+  '....0220....',
+  '.....00.....',
+  '............',
+]
+let asset = actor(),
+  row = 1,
+  index = 1,
+  playing = true,
+  mode = 'Actor',
+  hat = 'Ranger',
+  style = 'Tidepool'
+let tool = 'pencil',
+  ink = '#ff8245',
+  source = ink,
+  zoom = 0,
+  history = [],
+  future = [],
+  variants = [],
+  drag = null
+const track = () => asset.tracks[row],
+  frame = () => track().frames[index]
+const toggle = (id, n) => [...$(id).children].forEach((b, i) => b.classList.toggle('on', i === n))
+const isClip = () => asset.kind !== 'Tiles' && track().frames.length > 1
+function snapshot() {
+  return { asset: structuredClone(asset), row, index }
+}
+function remember() {
+  history.push(snapshot())
+  if (history.length > 24) history.shift()
+  future = []
+  buttons()
+}
+function buttons() {
+  $('undo').disabled = !history.length
+  $('redo').disabled = !future.length
+}
+function restore(a, b) {
+  if (!a.length) return
+  b.push(snapshot())
+  const item = a.pop()
+  asset = item.asset
+  row = item.row
+  index = item.index
+  playing = false
+  refresh()
+}
+$('undo').onclick = () => restore(history, future)
+$('redo').onclick = () => restore(future, history)
+function use(a) {
+  remember()
+  asset = a
+  row = 0
+  index = 0
+  zoom = 0
+  playing = isClip()
+  if (a.style) style = a.style
+  if (a.hat) hat = a.hat
+  if (a.seed != null) $('seed').value = a.seed
+  if (a.prompt) $('prompt').value = a.prompt
+  if (a.kind !== 'Import') mode = a.kind
+  if (a.kind === 'Icon') {
+    $('lock').checked = a.lockPalette
+    $('transparent').checked = a.transparent
+  }
+  controls()
+  refresh()
+}
+function controls() {
+  $('character').hidden = mode !== 'Actor'
+  $('promptBox').hidden = mode !== 'Icon'
+  $('tileBox').hidden = mode !== 'Tiles'
+  $('styleBox').hidden = mode === 'Icon' && !$('lock').checked
+  $('engine').textContent = {
+    Actor: '32 × 32  ·  8 directions  ·  Walk + Idle',
+    Tiles: '16 × 16  ·  16 corner tiles',
+    Icon: 'Local AI  ·  4 variations  ·  16 × 16',
+  }[mode]
+  $('modes').replaceChildren()
+  for (const [i, key] of ['Actor', 'Icon', 'Tiles'].entries()) {
+    const b = button('modes', ['Character', 'AI icon', 'Tiles'][i], () => {
+      mode = key
+      controls()
+    })
+    b.prepend(
+      [
+        draw(actor().tracks[0].frames[0], 32),
+        stamp(gem, palette('Thistle')),
+        draw(terrain('Fern', 123).tracks[0].frames[7], 16),
+      ][i],
+    )
+    b.classList.toggle('on', mode === key)
+  }
+  $('hats').replaceChildren()
+  for (const h of ['Ranger', 'Scout', 'Mage']) {
+    const b = button('hats', h, () => {
+      hat = h
+      controls()
+    })
+    b.prepend(draw(actor(style, h).tracks[0].frames[1], 32))
+    b.classList.toggle('on', hat === h)
+  }
+  $('styles').replaceChildren()
+  for (const key of Object.keys(styles)) {
+    const b = button('styles', key, () => {
+      style = key
+      controls()
+    })
+    b.classList.toggle('on', style === key)
+    const s = document.createElement('div')
+    s.className = 'strip'
+    for (const k of [2, 4, 5, 6, 8, 9, 10]) {
+      const c = document.createElement('span')
+      c.style.background = palette(key)[k]
+      s.append(c)
+    }
+    b.append(s)
+  }
+  $('variants').hidden = mode !== 'Icon'
+}
+$('roll').onclick = () => ($('seed').value = Math.floor(Math.random() * 1000000))
+$('lock').onchange = controls
+$('generate').onclick = async () => {
+  const btn = $('generate')
+  btn.disabled = true
+  btn.textContent = 'Generating…'
+  try {
+    if (mode === 'Icon' && !$('prompt').value.trim()) throw Error('Enter a short description')
+    const [a, ...rest] = await api('generate', {
+      kind: mode,
+      hat,
+      style,
+      seed: Number($('seed').value),
+      prompt: $('prompt').value.trim() || 'blue potion',
+      lockPalette: $('lock').checked,
+      transparent: $('transparent').checked,
+    })
+    variants = rest.length ? [a, ...rest] : []
+    $('variants').replaceChildren()
+    variants.forEach((v, i) => {
+      const b = button('variants', String(i + 1), () => {
+        use(structuredClone(v))
+        toggle('variants', i)
+      })
+      b.prepend(draw(v.tracks[0].frames[0], 16))
+    })
+    use(structuredClone(a))
+    toggle('variants', 0)
+  } catch (e) {
+    toast(e.message)
+  } finally {
+    btn.disabled = false
+    btn.textContent = 'Generate'
+    icon(btn, 'wand-sparkles')
+  }
+}
+function size() {
+  const n = asset.size
+  const fit = Math.max(
+    1,
+    Math.floor(Math.min($('stage').clientWidth - 40, $('stage').clientHeight - 62) / n),
+  )
+  const factor = zoom || fit
+  $('paper').style.width = $('paper').style.height = n * factor + 'px'
+  $('mesh').style.backgroundSize = factor + 'px ' + factor + 'px'
+  $('fit').textContent = factor + '×'
+  $('minus').disabled = factor <= 1
+  $('plus').disabled = factor >= fit
+  return factor
+}
+new ResizeObserver(() => {
+  zoom = 0
+  size()
+}).observe($('stage'))
+$('minus').onclick = () => {
+  zoom = size() - 1
+  size()
+}
+$('plus').onclick = () => {
+  zoom = size() + 1
+  size()
+}
+$('fit').onclick = () => {
+  zoom = 0
+  size()
+}
+$('bg').onclick = () => {
+  $('paper').className = { '': 'light', light: 'black', black: '' }[$('paper').className]
+}
+$('grid').onclick = () => {
+  $('mesh').hidden = !$('mesh').hidden
+  $('grid').classList.toggle('on', !$('mesh').hidden)
+}
+function setInk(c, pick = true) {
+  if (pick) source = c
+  ink = c
+  $('ink').value = $('hex').value = c
+  for (const b of $('palette').children) b.classList.toggle('selected', b.title === source)
+  $('replace').disabled = !source || source === ink
+}
+$('ink').oninput = () => setInk($('ink').value, false)
+$('hex').onchange = () =>
+  setInk(/^#[a-f\d]{6}$/i.test($('hex').value) ? $('hex').value.toLowerCase() : ink, false)
+$('replace').onclick = () => {
+  remember()
+  for (const t of asset.tracks)
+    for (const f of t.frames)
+      f.forEach((c, i) => {
+        if (c === source) f[i] = ink
+      })
+  source = ink
+  refresh()
+}
+$('reduce').onclick = () => {
+  remember()
+  reduceColors(asset, Number($('limit').value))
+  refresh()
+}
+function swatches() {
+  const cols = colors(asset)
+  if (asset.kind === 'Actor')
+    cols.sort((a, b) => palette(asset.style).indexOf(a) - palette(asset.style).indexOf(b))
+  $('palette').replaceChildren()
+  for (const c of cols.slice(0, 256)) {
+    const b = button(
+      'palette',
+      '',
+      () => {
+        setInk(c)
+        choose('pencil')
+      },
+      c,
+    )
+    b.style.background = c
+  }
+  $('count').textContent = cols.length + ' colors'
+  $('limit').onchange = () => ($('reduce').disabled = cols.length <= Number($('limit').value))
+  $('limit').onchange()
+  if (!cols.includes(source)) source = null
+  setInk(ink, false)
+}
+function choose(v) {
+  tool = v
+  toggle('tools', ['pencil', 'eraser', 'paint-bucket', 'pipette'].indexOf(v))
+}
+for (const [v, hint] of [
+  ['pencil', 'Pencil (B)'],
+  ['eraser', 'Eraser (E)'],
+  ['paint-bucket', 'Fill (F)'],
+  ['pipette', 'Sample (I)'],
+]) {
+  icon(
+    button('tools', '', () => choose(v), hint),
+    v,
+  )
+}
+choose(tool)
+function point(e) {
+  const box = $('art').getBoundingClientRect()
+  const x = Math.floor(((e.clientX - box.left) * asset.size) / box.width),
+    y = Math.floor(((e.clientY - box.top) * asset.size) / box.height)
+  if (x >= 0 && y >= 0 && x < asset.size && y < asset.size) return [x, y]
+}
+function stroke(pt) {
+  const [x, y] = pt,
+    [a, b] = drag || pt,
+    steps = Math.max(1, Math.abs(x - a), Math.abs(y - b))
+  for (let i = 0; i <= steps; i++) {
+    const k =
+      Math.round(a + ((x - a) * i) / steps) + asset.size * Math.round(b + ((y - b) * i) / steps)
+    frame()[k] = tool === 'eraser' ? null : ink
+  }
+  drag = pt
+  paint()
+}
+$('art').onpointerdown = (e) => {
+  const pt = point(e)
+  if (!pt) return
+  playing = false
+  playIcon()
+  const k = pt[0] + asset.size * pt[1]
+  if (tool === 'pipette' || e.button === 2) {
+    if (frame()[k]) {
+      setInk(frame()[k])
+      choose('pencil')
+    }
+    return
+  }
+  remember()
+  if (tool === 'paint-bucket') {
+    fill(frame(), asset.size, k, ink)
+    refresh()
+    return
+  }
+  $('art').setPointerCapture(e.pointerId)
+  stroke(pt)
+}
+$('art').oncontextmenu = (e) => e.preventDefault()
+$('art').onpointermove = (e) => {
+  if (drag && point(e)) stroke(point(e))
+}
+$('art').onlostpointercapture = () => {
+  drag = null
+  refresh()
+}
+function paint() {
+  draw(frame(), asset.size, $('art'))
+  if (asset.kind === 'Import' || asset.kind === 'Icon') draw(frame(), asset.size, $('preview'))
+  toggle('frames', index)
+  $('number').textContent = index + 1 + ' / ' + track().frames.length
+}
+function playIcon() {
+  $('play').replaceChildren()
+  icon($('play'), playing ? 'pause' : 'play')
+}
+$('play').onclick = () => {
+  playing = !playing
+  playIcon()
+}
+$('fps').oninput = () => {
+  asset.fps = Number($('fps').value)
+  $('rate').textContent = asset.fps + ' fps'
+}
+$('name').onchange = () => {
+  $('name').value = asset.name = $('name').value.trim() || asset.name
+}
+$('action').onchange = () => {
+  const dir = track().dir
+  row = asset.tracks.findIndex((t) => t.dir === dir && t.action === $('action').value)
+  index = 0
+  refresh()
+}
+function refresh() {
+  const a = asset.kind === 'Actor',
+    tiles = asset.kind === 'Tiles'
+  $('name').value = asset.name
+  $('size').textContent = asset.size + ' × ' + asset.size + ' px'
+  $('angles').hidden = !a
+  $('previewBox').hidden = a
+  $('tracks').textContent = tiles ? 'Corner masks' : isClip() ? 'Animation' : 'Frame'
+  $('compass').replaceChildren()
+  if (a) {
+    for (const d of ['NW', 'N', 'NE', 'W', '', 'E', 'SW', 'S', 'SE']) {
+      if (!d) {
+        const el = document.createElement('div')
+        el.className = 'center'
+        el.textContent = track().dir
+        $('compass').append(el)
+        continue
+      }
+      const n = asset.tracks.findIndex((t) => t.action === track().action && t.dir === d)
+      const b = button(
+        'compass',
+        '',
+        () => {
+          row = n
+          refresh()
+        },
+        d,
+      )
+      const label = document.createElement('span')
+      label.textContent = d
+      b.append(draw(asset.tracks[n].frames[1], asset.size), label)
+      b.classList.toggle('on', n === row)
+    }
+  } else if (tiles) {
+    const ctx = $('preview').getContext('2d')
+    $('preview').width = $('preview').height = 96
+    const bit = (x, y) => +(Math.hypot(x - 3, y - 3) < 2.6 || x + y < 2)
+    for (let y = 0; y < 6; y++)
+      for (let x = 0; x < 6; x++) {
+        const m = bit(x, y) + 2 * bit(x + 1, y) + 4 * bit(x + 1, y + 1) + 8 * bit(x, y + 1)
+        ctx.drawImage(draw(track().frames[m], 16), x * 16, y * 16)
+      }
+  }
+  $('action').hidden = !a
+  $('action').replaceChildren(
+    ...[...new Set(asset.tracks.map((t) => t.action))].map((k) => new Option(k, k)),
+  )
+  $('action').value = track().action
+  $('fps').value = asset.fps
+  $('rate').textContent = asset.fps + ' fps'
+  for (const id of ['fps', 'play', 'rate']) $(id).hidden = !isClip()
+  $('frames').replaceChildren()
+  track().frames.forEach((f, i) => {
+    const b = button('frames', '', () => {
+      playing = false
+      index = i
+      playIcon()
+      paint()
+    })
+    const label = document.createElement('span')
+    label.textContent = tiles ? i : String(i + 1).padStart(2, '0')
+    b.append(draw(f, asset.size), label)
+  })
+  playIcon()
+  paint()
+  buttons()
+  size()
+  swatches()
+}
+let last = 0
+function tick(t) {
+  if (playing && isClip() && t - last >= 1000 / asset.fps) {
+    last = t
+    index = (index + 1) % track().frames.length
+    paint()
+  }
+  requestAnimationFrame(tick)
+}
+function modal(title) {
+  $('title').textContent = title
+  $('body').replaceChildren()
+  $('dialog').showModal()
+}
+$('close').onclick = () => $('dialog').close()
+$('save').onclick = async () => {
+  try {
+    await api('save', asset)
+    toast('Saved a new version in Library')
+  } catch (e) {
+    toast(e.message)
+  }
+}
+$('library').onclick = async () => {
+  try {
+    const saved = await api('library')
+    modal('Local library')
+    if (!saved.length) $('body').textContent = 'No saved assets yet. Use Save to keep a version.'
+    for (const entry of saved) {
+      const b = button('body', entry.name, async () => {
+        $('dialog').close()
+        try {
+          use(await api('library/' + entry.id))
+        } catch (e) {
+          toast(e.message)
+        }
+      })
+      const meta = document.createElement('small')
+      meta.textContent = entry.kind + ' · ' + new Date(entry.date).toLocaleDateString()
+      b.append(meta)
+    }
+  } catch (e) {
+    toast(e.message)
+  }
+}
+$('import').onclick = () => $('file').click()
+$('file').onchange = async () => {
+  const file = $('file').files[0]
+  $('file').value = ''
+  if (!file) return
+  try {
+    if (file.size > 6000000) throw Error('File exceeds 6 MB')
+    if (file.name.toLowerCase().endsWith('.json')) {
+      const src = JSON.parse(await file.text())
+      use(await api('validate', src))
+      return
+    }
+    const bmp = await createImageBitmap(file),
+      n = bmp.height,
+      w = bmp.width
+    if (n > 128 || w % n || w / n > 32)
+      throw Error('Use a square PNG or horizontal strip of up to 32 squares, each up to 128 px.')
+    const el = document.createElement('canvas')
+    el.width = w
+    el.height = n
+    const c = el.getContext('2d')
+    c.drawImage(bmp, 0, 0)
+    const frames = Array.from({ length: w / n }, (_, j) => {
+      const bytes = c.getImageData(j * n, 0, n, n).data
+      return Array.from({ length: n * n }, (_, i) =>
+        bytes[4 * i + 3] < 128 ? null : hex(bytes.subarray(i * 4, i * 4 + 3)),
+      )
+    })
+    use({
+      kind: 'Import',
+      name: file.name.slice(0, -4).slice(0, 150) || 'Imported',
+      size: n,
+      fps: 8,
+      tracks: [{ action: 'Clip', dir: '', frames }],
+    })
+  } catch (e) {
+    toast(e.message)
+  }
+}
+function download(blob, ext) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = asset.name.replace(/[^\p{L}0-9_-]+/gu, '-') + ext
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000)
+}
+$('export').onclick = () => {
+  playing = false
+  playIcon()
+  modal('Export ' + asset.name)
+  icon(
+    button('body', 'Sprite sheet + metadata + source (.zip)', async () => {
+      $('dialog').close()
+      try {
+        download(await api('pack', asset), '.zip')
+      } catch (e) {
+        toast(e.message)
+      }
+    }),
+    'package',
+  )
+  for (const scale of [1, 8])
+    icon(
+      button('body', 'Current frame · ' + asset.size * scale + ' px (.png)', () => {
+        const out = document.createElement('canvas')
+        out.width = out.height = asset.size * scale
+        const ctx = out.getContext('2d')
+        ctx.imageSmoothingEnabled = false
+        ctx.drawImage($('art'), 0, 0, out.width, out.height)
+        out.toBlob((b) => download(b, '-' + index + '-' + scale + 'x.png'))
+        $('dialog').close()
+      }),
+      'image',
+    )
+}
+window.onkeydown = (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || $('dialog').open || drag) return
+  const k = e.key.toLowerCase()
+  if (e.ctrlKey || e.metaKey) {
+    if (['s', 'z', 'y'].includes(k)) {
+      e.preventDefault()
+      $(k === 's' ? 'save' : k === 'y' || e.shiftKey ? 'redo' : 'undo').click()
+    }
+  } else if (k === ' ' && isClip()) {
+    e.preventDefault()
+    $('play').click()
+  } else if (k === 'g') $('grid').click()
+  else if ('befi'.includes(k))
+    choose({ b: 'pencil', e: 'eraser', f: 'paint-bucket', i: 'pipette' }[k])
+}
+controls()
+refresh()
+requestAnimationFrame(tick)

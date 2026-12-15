@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+models/config.json -text
+models/clip_merges.txt -text
+models/pixelart.js -text

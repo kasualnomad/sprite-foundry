@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sprite Foundry</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><canvas id="logo"></canvas>Sprite Foundry</div>
+      <span class="local"><i></i> Local</span>
+      <div class="spacer"></div>
+      <button id="library" data-icon="library">Library</button>
+      <button id="import" data-icon="image-plus">Import</button>
+      <input type="file" hidden id="file" accept="image/png,application/json" />
+      <b></b>
+      <button id="save" data-icon="save">Save</button>
+      <button id="export" class="primary" data-icon="download">Export</button>
+    </header>
+    <main>
+      <aside class="left">
+        <h2>Create</h2>
+        <div id="modes" class="options"></div>
+        <section id="character">
+          <h3>Character</h3>
+          <div class="options" id="hats"></div>
+        </section>
+        <section id="promptBox" hidden>
+          <h3>Describe an icon</h3>
+          <textarea id="prompt" rows="3" maxlength="150">brass lantern with cyan glass</textarea>
+          <label><input id="transparent" type="checkbox" checked /> Remove background</label>
+          <label><input id="lock" type="checkbox" /> Match style palette</label>
+        </section>
+        <section id="tileBox" hidden>
+          <h3>Terrain transition</h3>
+          <p>16 connected tiles with two materials. Corner bits run clockwise from top left.</p>
+        </section>
+        <section id="styleBox">
+          <h3>Color style</h3>
+          <div id="styles"></div>
+        </section>
+        <section>
+          <h3>Seed</h3>
+          <div class="line">
+            <input
+              id="seed"
+              aria-label="Seed"
+              type="number"
+              min="0"
+              max="2147483647"
+              value="317"
+            /><button data-icon="dices" id="roll" title="Randomize seed"></button>
+          </div>
+        </section>
+        <button data-icon="wand-sparkles" id="generate" class="primary wide">Generate</button>
+        <p class="hint" id="engine"></p>
+        <div id="variants" class="options"></div>
+      </aside>
+      <article>
+        <div class="bar">
+          <input id="name" aria-label="Asset name" maxlength="150" />
+          <div class="spacer"></div>
+          <div class="tools" id="tools"></div>
+          <b></b> <button data-icon="undo-2" id="undo" title="Undo (Ctrl+Z)"></button
+          ><button data-icon="redo-2" id="redo" title="Redo (Ctrl+Y)"></button>
+        </div>
+        <div id="stage">
+          <div class="corner">
+            <button data-icon="grid-2x2" id="grid" title="Pixel grid (G)"></button
+            ><button data-icon="contrast" id="bg" title="Switch backdrop"></button>
+          </div>
+          <div id="paper">
+            <canvas id="art"></canvas>
+            <div id="mesh" hidden></div>
+          </div>
+          <span id="size"></span>
+          <div id="zoom">
+            <button data-icon="minus" id="minus" title="Zoom out"></button
+            ><button id="fit" title="Fit"></button
+            ><button data-icon="plus" id="plus" title="Zoom in"></button>
+          </div>
+        </div>
+        <div id="timeline">
+          <div class="line">
+            <h2 id="tracks">Animation</h2>
+            <select id="action" aria-label="Action"></select>
+            <div class="spacer"></div>
+            <span id="number"></span><button id="play" title="Play or pause (Space)"></button
+            ><input type="range" min="1" max="24" id="fps" aria-label="Frames per second" /><span
+              id="rate"
+            ></span>
+          </div>
+          <div id="frames"></div>
+        </div>
+      </article>
+      <aside class="right">
+        <section id="angles">
+          <h2>Direction</h2>
+          <div id="compass"></div>
+        </section>
+        <section id="previewBox" hidden>
+          <h2>Preview</h2>
+          <canvas id="preview"></canvas>
+        </section>
+        <section>
+          <div class="line">
+            <h2>Palette</h2>
+            <span id="count"></span>
+          </div>
+          <div id="palette"></div>
+          <div class="line" id="colorLine">
+            <input id="ink" aria-label="Drawing color" type="color" value="#ff8245" /><input
+              aria-label="Hex color"
+              id="hex"
+              maxlength="7"
+            /><button
+              id="replace"
+              title="Replace selected swatch in all frames"
+              data-icon="replace"
+            >
+              Replace
+            </button>
+          </div>
+          <div class="line" id="limited">
+            <select id="limit" aria-label="Visible color limit">
+              <option>4</option>
+              <option selected>8</option>
+              <option>16</option>
+              <option>32</option></select
+            ><button class="wide" id="reduce">Reduce colors</button>
+          </div>
+          <p>Pick a swatch, change its color, then replace it across all frames.</p>
+        </section>
+      </aside>
+    </main>
+    <dialog id="dialog">
+      <div class="line">
+        <h2 id="title"></h2>
+        <div class="spacer"></div>
+        <button data-icon="x" id="close" title="Close"></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
