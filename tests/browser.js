@@ -117,6 +117,64 @@ try {
   await click('#reduce')
   assert.equal(await p.locator('#palette button').count(), 8)
   await shot('icons')
+  if (process.env.FOUNDRY_LARGE === '1') {
+    p.setDefaultTimeout(150000)
+    await click('#resolutions [data-n="32"]')
+    await p.fill('#prompt', 'cute forest fox wearing a blue scarf')
+    await p.fill('#seed', '318')
+    await click('#generate')
+    await p.waitForFunction(
+      () =>
+        document.querySelector('#art').width === 32 &&
+        !document.querySelector('#generate').disabled,
+    )
+    const mask = () =>
+      p
+        .locator('#art')
+        .evaluate((c) =>
+          Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data).filter(
+            (_, i) => i % 4 === 3,
+          ),
+        )
+    const original = await mask()
+    await click('#capture')
+    await p.selectOption('#refMode', 'silhouette')
+    await p.fill('#prompt', 'cute forest fox wearing a red scarf')
+    await click('#generate')
+    await p.waitForFunction(() => document.querySelector('#name').value.includes('red scarf'))
+    assert.deepEqual(await mask(), original)
+    await shot('outline')
+    await click('#resolutions [data-n="64"]')
+    await p.selectOption('#refMode', 'remix')
+    await p.fill('#seed', '77')
+    await p.fill('#prompt', 'cute forest fox wearing a purple scarf')
+    await click('#generate')
+    await p.waitForFunction(
+      () =>
+        document.querySelector('#art').width === 64 &&
+        !document.querySelector('#generate').disabled,
+    )
+    await shot('large')
+    await click('#export')
+    const largeDownload = p.waitForEvent('download')
+    await click('#body button:first-child')
+    const exported = unzipSync(await readFile(await (await largeDownload).path()))
+    assert.equal(JSON.parse(Buffer.from(exported['sheet.json'])).width, 64)
+    await click('#clearRef')
+    await p.setInputFiles('#refFile', {
+      name: 'ref.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(exported['sheet.png']),
+    })
+    await p.waitForSelector('#refPreview')
+    assert.equal(await p.locator('#refPreview').evaluate((c) => c.width), 64)
+    await click('#generate')
+    await click('#stopJob')
+    await p.waitForSelector('#job', { state: 'hidden' })
+    assert.equal(await p.textContent('#toast'), 'Generation cancelled')
+    await click('#clearRef')
+    p.setDefaultTimeout(12000)
+  }
   await click('#modes button:has-text("Tiles")')
   await click('#generate')
   await p.waitForSelector('#frames button:nth-child(16)')

@@ -15,7 +15,7 @@ import {
 import { palette, recolor, reduceColors, styles, colors, dirs } from './web/art.js'
 import { presets, controls, installClip } from './web/motion.js'
 import { strip, inspectClip, exportClip } from './animation.js'
-const server = new McpServer({ name: 'sprite-foundry', version: '1.1.0' })
+const server = new McpServer({ name: 'sprite-foundry', version: '1.2.0' })
 const text = (data) => ({ type: 'text', text: JSON.stringify(data) })
 function preview(a, track = 0, frame = 0) {
   const cell = a.tracks[track]?.frames[frame]
@@ -37,7 +37,7 @@ const tool = (name, description, inputSchema, run) =>
   })
 tool(
   'make_sprite',
-  'Create local pixel art. Icon uses a short English prompt and makes 4 AI options. Actor uses a preset hat and style for an 8-direction walk and idle. Tiles generates 16 Wang tiles. Saves each result in Sprite Foundry and returns folders containing sheet.png, sheet.json and source.json.',
+  'Create local pixel art. Icon uses English text. Size 16 gives four options. Sizes 32 and 64 generate one native sprite with the optional local model. Use referenceId with palette, remix or silhouette mode. Palette works at any size. Remix guides image content, silhouette enforces the reference alpha mask, both require 32/64. A smaller strength retains more detail. 64px background removal is approximate. Actor uses a preset hat and style for an 8-direction walk and idle. Tiles generates 16 Wang tiles. Saves each result in Sprite Foundry and returns folders containing sheet.png, sheet.json and source.json.',
   settings.shape,
   async (input) => {
     const result = []

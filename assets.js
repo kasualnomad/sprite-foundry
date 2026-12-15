@@ -5,18 +5,8 @@ import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  rgb,
-  hex,
-  colors,
-  cutout,
-  actor,
-  terrain,
-  styles,
-  palette,
-  recolor,
-  dirs,
-} from './web/art.js'
+import { rgb, colors, actor, terrain, styles, palette, dirs } from './web/art.js'
+import { prepareReference, finishIcon } from './reference.js'
 import { controls, timing, offsetY } from './web/motion.js'
 const keyframe = z.strictObject({
   at: z.number().int().min(0).max(15),
@@ -56,6 +46,21 @@ export const settings = z.object({
   prompt: z.string().trim().min(1).max(150).default('brass lantern with cyan glass'),
   transparent: z.boolean().default(true),
   lockPalette: z.boolean().default(false),
+  size: z.union([z.literal(16), z.literal(32), z.literal(64)]).default(16),
+  referenceId: z.uuid().optional().describe('Saved sprite ID. Only used for Icon generation.'),
+  referenceTrack: z.number().int().min(0).default(0),
+  referenceFrame: z.number().int().min(0).default(0),
+  referenceMode: z.enum(['palette', 'remix', 'silhouette']).default('palette'),
+  strength: z
+    .number()
+    .min(0.1)
+    .max(0.95)
+    .default(0.45)
+    .describe('Amount to change from the reference for remix or silhouette.'),
+  matchColors: z
+    .boolean()
+    .default(false)
+    .describe('Also constrain remix or silhouette to reference colors.'),
 })
 export const schema = z
   .object({
@@ -111,37 +116,41 @@ export const schema = z
       !a.clips &&
       a.tracks.length === 1 &&
       (a.kind === 'Import' ||
-        (a.size === 16 && a.tracks[0].frames.length === (a.kind === 'Tiles' ? 16 : 1)))
+        (a.kind === 'Icon' && [16, 32, 64].includes(a.size) && a.tracks[0].frames.length === 1) ||
+        (a.kind === 'Tiles' && a.size === 16 && a.tracks[0].frames.length === 16))
     )
   }, 'Unexpected tracks for asset type')
 let pending = 0,
   queue = Promise.resolve()
-export async function generate(options) {
+export async function generate(options, { progress, signal } = {}) {
   const s = settings.parse(options)
   if (s.kind === 'Actor') return [actor(s.style, s.hat, s.seed)]
   if (s.kind === 'Tiles') return [terrain(s.style, s.seed)]
   if (pending >= 4) throw Error('Queue full. Try again shortly.')
   pending++
   const task = queue.then(async () => {
+    signal?.throwIfAborted()
+    let source = options.reference
+    if (s.referenceId) {
+      const ref = await load(s.referenceId)
+      source = { size: ref.size, pixels: ref.tracks[s.referenceTrack]?.frames[s.referenceFrame] }
+      if (!source.pixels) throw Error('Reference frame out of range.')
+    }
+    if (!source && (s.matchColors || s.referenceMode !== 'palette'))
+      throw Error('Choose a reference image first.')
+    const guide = source ? prepareReference(source, s.size, s.referenceMode) : null
+    const finish = (bytes, i) => finishIcon(s, bytes, guide, palette(s.style), i + 1)
+    if (s.size !== 16) {
+      const { highres } = await import('./highres.js')
+      const data = await highres({ ...s, initial: guide?.initial, signal, progress })
+      return [finish(data, 0)]
+    }
     const { sample } = await import('./diffusion.js')
-    const data = await sample(s.prompt, s.seed)
-    return Array.from({ length: 4 }, (_, i) => {
-      const frame = Array.from({ length: 256 }, (_, j) => {
-        const k = (i * 256 + j) * 3
-        return hex(data.subarray(k, k + 3))
-      })
-      if (s.transparent) cutout(frame)
-      const asset = {
-        ...s,
-        name: s.prompt,
-        size: 16,
-        fps: 6,
-        variant: i + 1,
-        tracks: [{ action: 'Icon', dir: '', frames: [frame] }],
-      }
-      if (s.lockPalette) recolor(asset, palette(s.style))
-      return asset
+    const data = await sample(s.prompt, s.seed, 4, 24, (step, total) => {
+      signal?.throwIfAborted()
+      progress?.(step, total)
     })
+    return Array.from({ length: 4 }, (_, i) => finish(data.subarray(i * 768, (i + 1) * 768), i))
   })
   queue = task.catch(() => {}).finally(() => pending--)
   return task

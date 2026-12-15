@@ -154,21 +154,135 @@ function use(a) {
   if (a.prompt) $('prompt').value = a.prompt
   if (a.kind !== 'Import') mode = a.kind
   if (a.kind === 'Icon') {
+    resolution = a.size
     $('lock').checked = a.lockPalette
     $('transparent').checked = a.transparent
   }
   controls()
   refresh()
 }
+let resolution = 16,
+  reference = null,
+  largeReady = null,
+  request
+const help = {
+  palette: 'Use only colors from this frame.',
+  remix: 'Guide shape and color. Lower variation stays closer to the reference.',
+  silhouette: 'Keep the visible outline and gaps. The inside can change.',
+}
+const refMode = () => (reference ? $('refMode').value : 'palette')
+const matching = () => !!reference && (refMode() === 'palette' || $('match').checked)
+const useStyle = () => $('lock').checked && !matching()
+function settings() {
+  for (const b of $('resolutions').children)
+    b.classList.toggle('on', Number(b.dataset.n) === resolution)
+  for (const option of $('refMode').options)
+    option.disabled = resolution === 16 && option.value !== 'palette'
+  if (resolution === 16) $('refMode').value = 'palette'
+  $('refButtons').hidden = !!reference
+  $('refSettings').hidden = !reference
+  $('changeBox').hidden = refMode() === 'palette'
+  $('refHelp').textContent =
+    help[refMode()] + (resolution === 16 ? ' Choose 32 or 64 px for more modes.' : '')
+  $('lockLabel').hidden = matching()
+  $('cutLabel').hidden = refMode() === 'silhouette'
+  $('modelHint').hidden = resolution === 16 || largeReady !== false
+  $('styleBox').hidden = mode === 'Icon' && !useStyle()
+  if (!request) $('generate').disabled = mode === 'Icon' && resolution > 16 && largeReady === false
+}
+for (const b of $('resolutions').children)
+  b.onclick = () => {
+    resolution = Number(b.dataset.n)
+    controls()
+    if (resolution !== 16)
+      api('models')
+        .then((m) => {
+          largeReady = m.large
+          settings()
+        })
+        .catch((e) => toast(e.message))
+  }
+$('refMode').onchange = $('match').onchange = settings
+$('strength').oninput = () => ($('amount').value = $('strength').value + '%')
+function pin(pixels, size) {
+  if (!pixels.some(Boolean)) return toast('Choose a frame with visible pixels.')
+  reference = { pixels: [...pixels], size }
+  draw(pixels, size, $('refPreview'))
+  $('refMode').value = resolution === 16 ? 'palette' : 'remix'
+  $('match').checked = false
+  settings()
+}
+$('capture').onclick = () => pin(frame(), asset.size)
+$('clearRef').onclick = () => {
+  reference = null
+  settings()
+}
+$('chooseRef').onclick = () => $('refFile').click()
+$('refFile').onchange = async () => {
+  const file = $('refFile').files[0]
+  $('refFile').value = ''
+  if (!file) return
+  try {
+    if (file.type !== 'image/png' || file.size > 6000000) throw Error('Choose a PNG up to 6 MB.')
+    const img = await createImageBitmap(file)
+    const n = img.width
+    if (n !== img.height || n > 128) {
+      img.close()
+      throw Error('Use a square PNG up to 128 px.')
+    }
+    const c = document.createElement('canvas')
+    c.width = c.height = n
+    const ctx = c.getContext('2d')
+    ctx.drawImage(img, 0, 0)
+    img.close()
+    const data = ctx.getImageData(0, 0, n, n).data
+    pin(
+      Array.from({ length: n * n }, (_, i) =>
+        data[4 * i + 3] < 128 ? null : hex(data.subarray(i * 4, i * 4 + 3)),
+      ),
+      n,
+    )
+  } catch (e) {
+    toast(e.message)
+  }
+}
+$('stopJob').onclick = () => request?.abort()
+async function streamGeneration(data) {
+  const response = await fetch('/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+    body: JSON.stringify(data),
+    signal: request.signal,
+  })
+  if (!response.ok) throw Error((await response.json()).error || 'Generation failed')
+  let pending = ''
+  for await (const text of response.body.pipeThrough(new TextDecoderStream())) {
+    const lines = (pending + text).split('\n')
+    pending = lines.pop()
+    for (const line of lines) {
+      const event = JSON.parse(line)
+      if (event.error) throw Error(event.error)
+      if (event.assets) return event.assets
+      if (event.step) {
+        $('work').value = event.step / event.total
+        $('engine').textContent = 'Drawing · step ' + event.step + ' of ' + event.total
+      } else $('engine').textContent = event.status
+    }
+  }
+  throw Error('Generation interrupted')
+}
 function controls() {
   $('character').hidden = mode !== 'Actor'
   $('promptBox').hidden = mode !== 'Icon'
   $('tileBox').hidden = mode !== 'Tiles'
-  $('styleBox').hidden = mode === 'Icon' && !$('lock').checked
+  settings()
   $('engine').textContent = {
     Actor: '32 × 32  ·  8 directions  ·  Walk + Idle',
     Tiles: '16 × 16  ·  16 corner tiles',
-    Icon: 'Local AI  ·  4 variations  ·  16 × 16',
+    Icon:
+      resolution === 16
+        ? 'Local AI · 4 variations · 16 × 16'
+        : 'Local AI · 1 sprite · ' + resolution + ' × ' + resolution,
   }[mode]
   $('modes').replaceChildren()
   for (const [i, key] of ['Actor', 'Icon', 'Tiles'].entries()) {
@@ -220,14 +334,26 @@ $('generate').onclick = async () => {
   btn.textContent = 'Generating…'
   try {
     if (mode === 'Icon' && !$('prompt').value.trim()) throw Error('Enter a short description')
-    const [a, ...rest] = await api('generate', {
+    request = new AbortController()
+    $('job').hidden = false
+    $('work').removeAttribute('value')
+    const [a, ...rest] = await streamGeneration({
       kind: mode,
       hat,
       style,
       seed: Number($('seed').value),
       prompt: $('prompt').value.trim() || 'blue potion',
-      lockPalette: $('lock').checked,
-      transparent: $('transparent').checked,
+      ...(mode === 'Icon'
+        ? {
+            size: resolution,
+            reference,
+            referenceMode: refMode(),
+            strength: Number($('strength').value) / 100,
+            matchColors: matching(),
+          }
+        : {}),
+      lockPalette: mode === 'Icon' && useStyle(),
+      transparent: refMode() === 'silhouette' || $('transparent').checked,
     })
     variants = rest.length ? [a, ...rest] : []
     $('variants').replaceChildren()
@@ -236,14 +362,17 @@ $('generate').onclick = async () => {
         use(structuredClone(v))
         toggle('variants', i)
       })
-      b.prepend(draw(v.tracks[0].frames[0], 16))
+      b.prepend(draw(v.tracks[0].frames[0], v.size))
     })
     use(structuredClone(a))
     toggle('variants', 0)
   } catch (e) {
-    toast(e.message)
+    toast(request?.signal.aborted ? 'Generation cancelled' : e.message)
   } finally {
+    request = null
+    $('job').hidden = true
     btn.disabled = false
+    controls()
     btn.textContent = 'Generate'
     icon(btn, 'wand-sparkles')
   }

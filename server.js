@@ -45,6 +45,10 @@ const server = http.createServer(async (req, res) => {
       return send({}, 'application/json', 403)
     const path = req.url.split('?')[0]
     if (req.method === 'GET') {
+      if (path === '/models') {
+        const { installed } = await import('./highres.js')
+        return send({ large: installed() })
+      }
       if (path === '/library') return send(await list())
       if (path.startsWith('/library/')) return send(await load(path.slice(9)))
       const file = /^\/icons\/[a-z0-9-]+\.svg$/.test(path)
@@ -61,6 +65,26 @@ const server = http.createServer(async (req, res) => {
         chunks.push(chunk)
       }
       const data = JSON.parse(Buffer.concat(chunks))
+      if (path === '/generate' && req.headers.accept === 'application/x-ndjson') {
+        const controller = new AbortController()
+        res.on('close', () => controller.abort())
+        res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' })
+        const emit = (value) => {
+          if (!res.destroyed) res.write(JSON.stringify(value) + '\n')
+        }
+        try {
+          emit({ status: 'Preparing model…' })
+          const assets = await generate(data, {
+            signal: controller.signal,
+            progress: (step, total) => emit({ step, total }),
+          })
+          emit({ assets })
+        } catch (e) {
+          emit({ error: e.issues?.[0]?.message || e.message.slice(0, 200) })
+        }
+        res.end()
+        return
+      }
       if (path === '/generate') return send(await generate(data))
       if (path === '/validate') return send(schema.parse(data))
       if (path === '/save') return send(await save(data))

@@ -28,10 +28,50 @@
           <div class="options" id="hats"></div>
         </section>
         <section id="promptBox" hidden>
-          <h3>Describe an icon</h3>
+          <div class="line"><h3>Describe a sprite</h3></div>
+          <div class="options" id="resolutions">
+            <button data-n="16" class="on">16 × 16</button><button data-n="32">32 × 32</button
+            ><button data-n="64">64 × 64</button>
+          </div>
+          <p id="modelHint" hidden>
+            Run <code>npm run models:large</code> in the project folder once to install the 32 and
+            64 px model (1.08 GB).
+          </p>
           <textarea id="prompt" rows="3" maxlength="150">brass lantern with cyan glass</textarea>
-          <label><input id="transparent" type="checkbox" checked /> Remove background</label>
-          <label><input id="lock" type="checkbox" /> Match style palette</label>
+          <div id="refBox">
+            <h3>Reference <span>Optional</span></h3>
+            <div id="refButtons" class="line">
+              <button id="capture">Use frame</button>
+              <button id="chooseRef" data-icon="image-plus">PNG</button>
+              <input type="file" id="refFile" accept="image/png" hidden />
+            </div>
+            <div id="refSettings" hidden>
+              <div class="line">
+                <canvas id="refPreview"></canvas>
+                <select id="refMode" aria-label="Reference mode">
+                  <option value="palette">Palette</option>
+                  <option value="remix">Remix</option>
+                  <option value="silhouette">Silhouette</option>
+                </select>
+                <button data-icon="x" title="Clear reference" id="clearRef"></button>
+              </div>
+              <p id="refHelp"></p>
+              <div id="changeBox">
+                <label
+                  >Variation
+                  <input type="range" id="strength" min="10" max="95" value="45" /><output
+                    id="amount"
+                    >45%</output
+                  ></label
+                >
+                <label><input id="match" type="checkbox" />Keep reference colors</label>
+              </div>
+            </div>
+          </div>
+          <label id="cutLabel"
+            ><input id="transparent" type="checkbox" checked /> Remove background</label
+          >
+          <label id="lockLabel"><input id="lock" type="checkbox" /> Match style palette</label>
         </section>
         <section id="tileBox" hidden>
           <h3>Terrain transition</h3>
@@ -55,7 +95,12 @@
           </div>
         </section>
         <button data-icon="wand-sparkles" id="generate" class="primary wide">Generate</button>
-        <p class="hint" id="engine"></p>
+        <div id="job" hidden>
+          <div class="line">
+            <progress id="work"></progress><button id="stopJob">Cancel</button>
+          </div>
+        </div>
+        <p class="hint" id="engine" role="status"></p>
         <div id="variants" class="options"></div>
       </aside>
       <article>

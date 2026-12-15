@@ -863,3 +863,72 @@ article {
     display: none;
   }
 }
+#resolutions {
+  margin-bottom: 10px;
+}
+#resolutions button {
+  font-size: 12px;
+  padding: 7px 0;
+}
+#refBox {
+  margin: 12px 0 14px;
+  padding: 12px;
+  background: #191b23;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+#refBox h3 span {
+  float: right;
+  font-size: 11px;
+  color: var(--dim);
+  font-weight: 500;
+}
+#refButtons button {
+  flex: 1;
+  padding: 8px 4px;
+  font-size: 12px;
+}
+#refSettings p {
+  font-size: 11px;
+  margin: 8px 0 0;
+}
+#refPreview {
+  background: repeating-conic-gradient(#303444 0 25%, #272a36 0 50%) 0 0/12px 12px;
+  width: 44px;
+  flex: none;
+  border-radius: 6px;
+}
+#refMode {
+  font-size: 12px;
+  flex: 1;
+  padding: 8px 3px;
+  background: var(--box);
+}
+#clearRef {
+  padding: 5px;
+}
+#amount {
+  font-family: Consolas, monospace;
+  color: var(--gold);
+}
+#strength {
+  width: 50%;
+  flex: 1;
+  padding: 0;
+}
+#job {
+  margin-top: 10px;
+}
+#job progress {
+  flex: 1;
+  width: 65%;
+  height: 8px;
+  accent-color: var(--gold);
+}
+#job button {
+  font-size: 11px;
+  padding: 5px 10px;
+}
+#modelHint code {
+  color: var(--gold);
+}

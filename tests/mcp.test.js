@@ -48,6 +48,30 @@ test('MCP client creates, edits, inspects and lists isolated versions', async ()
     })
     assert.ok(duplicate.isError)
     assert.equal((await call('list_sprites')).length, 4)
+    if (process.env.FOUNDRY_LARGE === '1') {
+      const input = await call('make_sprite', {
+        kind: 'Icon',
+        size: 32,
+        prompt: 'cute forest fox wearing a blue scarf',
+        seed: 318,
+      })
+      const variant = await call('make_sprite', {
+        kind: 'Icon',
+        size: 64,
+        referenceId: input.id,
+        referenceMode: 'silhouette',
+        matchColors: true,
+        strength: 0.45,
+        prompt: 'forest fox wearing a scarf',
+        seed: 77,
+      })
+      const src = await call('view_sprite', { id: input.id })
+      const dst = await call('view_sprite', { id: variant.id })
+      assert.equal(src.size, 32)
+      assert.equal(dst.size, 64)
+      assert.ok(dst.colors.every((c) => src.colors.includes(c)))
+      console.log('MCP native generation and reference palette passed')
+    }
   } finally {
     await client.close()
     await rm(folder, { recursive: true, force: true })

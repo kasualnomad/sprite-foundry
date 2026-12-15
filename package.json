@@ -8,10 +8,12 @@
     "dev": "node server.js",
     "test": "node --test tests/*.test.js",
     "mcp": "node mcp.js",
-    "test:browser": "node tests/browser.js"
+    "test:browser": "node tests/browser.js",
+    "models:large": "node models/install-large.js"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
+    "@huggingface/tokenizers": "^0.2.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "fflate": "^0.8.4",
     "lucide-static": "^1.92.0",

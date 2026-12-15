@@ -22,7 +22,7 @@ async function init() {
   )
 }
 let engine
-export async function sample(prompt, seed, n = 4, steps = 24) {
+export async function sample(prompt, seed, n = 4, steps = 24, onStep) {
   engine ??= init()
-  return (await engine).sample(prompt, { seed, n, steps, cfg: 1.65 })
+  return (await engine).sample(prompt, { seed, n, steps, cfg: 1.65, onStep })
 }
