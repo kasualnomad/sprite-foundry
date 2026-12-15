@@ -1,6 +1,7 @@
 {
   "name": "sprite-foundry",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "start": "node server.js --open",
