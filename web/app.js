@@ -167,28 +167,48 @@ let resolution = 16,
   request
 const help = {
   palette: 'Use only colors from this frame.',
-  remix: 'Guide shape and color. Lower variation stays closer to the reference.',
-  silhouette: 'Keep the visible outline and gaps. The inside can change.',
+  scale: 'Resize with the original colors. Smooth pixel corners at 2× and 4×. No model needed.',
+  remix: 'Follow the reference.',
+  silhouette: 'Keep the exact outline and gaps.',
 }
 const refMode = () => (reference ? $('refMode').value : 'palette')
+const scaling = () => mode === 'Icon' && refMode() === 'scale'
 const matching = () => !!reference && (refMode() === 'palette' || $('match').checked)
-const useStyle = () => $('lock').checked && !matching()
+const useStyle = () => $('lock').checked && !matching() && !scaling()
 function settings() {
   for (const b of $('resolutions').children)
     b.classList.toggle('on', Number(b.dataset.n) === resolution)
   for (const option of $('refMode').options)
-    option.disabled = resolution === 16 && option.value !== 'palette'
-  if (resolution === 16) $('refMode').value = 'palette'
+    option.disabled = resolution === 16 && ['remix', 'silhouette'].includes(option.value)
+  if (resolution === 16 && ['remix', 'silhouette'].includes(refMode()))
+    $('refMode').value = 'palette'
   $('refButtons').hidden = !!reference
   $('refSettings').hidden = !reference
-  $('changeBox').hidden = refMode() === 'palette'
+  const guided = ['remix', 'silhouette'].includes(refMode())
+  const protect = guided && Number($('strength').value) <= 50
+  $('changeBox').hidden = !guided
   $('refHelp').textContent =
-    help[refMode()] + (resolution === 16 ? ' Choose 32 or 64 px for more modes.' : '')
-  $('lockLabel').hidden = matching()
-  $('cutLabel').hidden = refMode() === 'silhouette'
-  $('modelHint').hidden = resolution === 16 || largeReady !== false
+    help[refMode()] +
+    (guided
+      ? protect
+        ? ' Up to 50% adjusts colors and keeps details. Raise it to redraw.'
+        : ' Above 50% redraws details and can change the face.'
+      : '')
+  $('lockLabel').hidden = matching() || scaling()
+  $('cutLabel').hidden = refMode() === 'silhouette' || scaling()
+  $('polishLabel').hidden = resolution === 16 || scaling() || protect
+  $('prompt').hidden = $('seedBox').hidden = scaling()
+  $('modelHint').hidden = resolution === 16 || largeReady !== false || scaling()
+  if (!request && mode === 'Icon')
+    $('engine').textContent = scaling()
+      ? 'Pixel scaling · ' + resolution + ' × ' + resolution
+      : resolution === 16
+        ? 'Local AI · 4 variations · 16 × 16'
+        : 'Local AI · 1 sprite · ' + resolution + ' × ' + resolution
   $('styleBox').hidden = mode === 'Icon' && !useStyle()
-  if (!request) $('generate').disabled = mode === 'Icon' && resolution > 16 && largeReady === false
+  if (!request)
+    $('generate').disabled =
+      mode === 'Icon' && !scaling() && resolution > 16 && largeReady === false
 }
 for (const b of $('resolutions').children)
   b.onclick = () => {
@@ -203,12 +223,18 @@ for (const b of $('resolutions').children)
         .catch((e) => toast(e.message))
   }
 $('refMode').onchange = $('match').onchange = settings
-$('strength').oninput = () => ($('amount').value = $('strength').value + '%')
+$('strength').oninput = () => {
+  $('amount').value = $('strength').value + '%'
+  settings()
+}
 function pin(pixels, size) {
   if (!pixels.some(Boolean)) return toast('Choose a frame with visible pixels.')
   reference = { pixels: [...pixels], size }
   draw(pixels, size, $('refPreview'))
-  $('refMode').value = resolution === 16 ? 'palette' : 'remix'
+  $('refMode').value =
+    resolution > size || largeReady === false ? 'scale' : resolution === 16 ? 'palette' : 'remix'
+  $('strength').value = '30'
+  $('amount').value = '30%'
   $('match').checked = false
   settings()
 }
@@ -276,14 +302,9 @@ function controls() {
   $('promptBox').hidden = mode !== 'Icon'
   $('tileBox').hidden = mode !== 'Tiles'
   settings()
-  $('engine').textContent = {
-    Actor: '32 × 32  ·  8 directions  ·  Walk + Idle',
-    Tiles: '16 × 16  ·  16 corner tiles',
-    Icon:
-      resolution === 16
-        ? 'Local AI · 4 variations · 16 × 16'
-        : 'Local AI · 1 sprite · ' + resolution + ' × ' + resolution,
-  }[mode]
+  if (mode !== 'Icon')
+    $('engine').textContent =
+      mode === 'Actor' ? '32 × 32  ·  8 directions  ·  Walk + Idle' : '16 × 16  ·  16 corner tiles'
   $('modes').replaceChildren()
   for (const [i, key] of ['Actor', 'Icon', 'Tiles'].entries()) {
     const b = button('modes', ['Character', 'AI icon', 'Tiles'][i], () => {
@@ -333,7 +354,8 @@ $('generate').onclick = async () => {
   btn.disabled = true
   btn.textContent = 'Generating…'
   try {
-    if (mode === 'Icon' && !$('prompt').value.trim()) throw Error('Enter a short description')
+    if (mode === 'Icon' && !scaling() && !$('prompt').value.trim())
+      throw Error('Enter a short description')
     request = new AbortController()
     $('job').hidden = false
     $('work').removeAttribute('value')
@@ -342,10 +364,11 @@ $('generate').onclick = async () => {
       hat,
       style,
       seed: Number($('seed').value),
-      prompt: $('prompt').value.trim() || 'blue potion',
+      prompt: scaling() ? undefined : $('prompt').value.trim() || 'blue potion',
       ...(mode === 'Icon'
         ? {
             size: resolution,
+            polish: $('polish').checked,
             reference,
             referenceMode: refMode(),
             strength: Number($('strength').value) / 100,

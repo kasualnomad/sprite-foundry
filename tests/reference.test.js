@@ -2,7 +2,91 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { prepareReference, finishIcon, removeWhite } from '../reference.js'
 import { schema, render, generate } from '../assets.js'
-import { colors } from '../web/art.js'
+import { colors, hex } from '../web/art.js'
+import { trimFringe } from '../pixels.js'
+import { readFileSync } from 'node:fs'
+import { PNG } from 'pngjs'
+
+function fox() {
+  const { data, width: size } = PNG.sync.read(
+    readFileSync(new URL('../docs/fox.png', import.meta.url)),
+  )
+  const pixels = Array.from({ length: size ** 2 }, (_, i) =>
+    data[4 * i + 3] ? hex(data.subarray(4 * i, 4 * i + 3)) : null,
+  )
+  return { size, pixels }
+}
+
+test('scale works offline and preserves eyes, pin and original palette', async () => {
+  const reference = fox()
+  const before = structuredClone(reference)
+  const [a] = await generate({ kind: 'Icon', size: 64, referenceMode: 'scale', reference })
+  schema.parse(a)
+  const f = a.tracks[0].frames[0]
+  assert.deepEqual(reference, before)
+  assert.ok(f.every((c) => reference.pixels.includes(c)))
+  for (const [x, y] of [
+    [9, 13],
+    [17, 13],
+    [7, 20],
+    [13, 15],
+  ]) {
+    const k = y * 128 + 2 * x
+    assert.deepEqual(
+      [f[k], f[k + 1], f[k + 64], f[k + 65]],
+      Array(4).fill(reference.pixels[y * 32 + x]),
+    )
+  }
+  const nearest = prepareReference(reference, 64, 'scale').mask
+  assert.notDeepEqual(f, nearest)
+  const [copy] = await generate({ kind: 'Icon', referenceMode: 'scale', reference, size: 32 })
+  assert.deepEqual(copy.tracks[0].frames[0], reference.pixels)
+})
+
+test('lower variation preserves features even with a mismatched model sample', () => {
+  const reference = fox()
+  const data = new Uint8Array(4 * 64 * 64).fill(255)
+  const s = {
+    size: 64,
+    transparent: true,
+    prompt: 'fox',
+    strength: 0.5,
+    referenceMode: 'silhouette',
+    matchColors: true,
+  }
+  const guide = prepareReference(reference, 64, 'silhouette')
+  const locked = finishIcon(s, data, guide, [], 1).tracks[0].frames[0]
+  assert.deepEqual(locked, guide.contours)
+  assert.deepEqual(locked.map(Boolean), guide.mask.map(Boolean))
+  const free = finishIcon({ ...s, strength: 0.8 }, data, guide, [], 1).tracks[0].frames[0]
+  assert.notDeepEqual(free, locked)
+  assert.deepEqual(free.map(Boolean), guide.mask.map(Boolean))
+  const remix = prepareReference(reference, 64, 'remix')
+  data.fill(70)
+  const adjusted = finishIcon(
+    { ...s, referenceMode: 'remix', matchColors: false },
+    data,
+    remix,
+    [],
+    1,
+  ).tracks[0].frames[0]
+  assert.notDeepEqual(adjusted, remix.contours)
+  assert.deepEqual(adjusted.map(Boolean), remix.contours.map(Boolean))
+})
+
+test('generated fringe cleanup removes an off-color corner and keeps eye glints', () => {
+  const f = Array(1024).fill(null)
+  for (let y = 6; y < 18; y++) for (let x = 6; x < 18; x++) f[y * 32 + x] = '#170f0b'
+  f[10 * 32 + 10] = '#ffffff'
+  f[17 * 32 + 17] = '#5b0644'
+  f[16 * 32 + 18] = '#170f0b'
+  f[0] = '#ff00aa'
+  trimFringe(f, 32)
+  assert.equal(f[0], null)
+  assert.equal(f[17 * 32 + 17], null)
+  assert.equal(f[10 * 32 + 10], '#ffffff')
+  assert.equal(f[16 * 32 + 18], '#170f0b')
+})
 
 const source = { size: 2, pixels: ['#e9ab7f', null, null, '#304052'] }
 test('palette and silhouette constraints survive resizing and sheet export', () => {

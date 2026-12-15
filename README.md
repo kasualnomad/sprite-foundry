@@ -33,21 +33,25 @@ Use B for pencil, E for eraser, F for connected fill, I or right-click for sampl
 
 ## Use a reference image
 
-In **AI icon**, choose **Use frame** to pin the current canvas or **PNG** to load a square image up to 128×128. The reference stays pinned across generations until cleared. Try generating a 32×32 fox, pinning it and remixing it at 64×64 with 45% variation.
+To enlarge an existing sprite, select **AI icon → 64 × 64 → PNG** and open the [32×32 fox starter](docs/fox.png). Choose **Scale**, then **Generate**. This works offline with no model installed. You can also use **Use frame** to pin the current canvas. The reference stays pinned until cleared.
+
+![Two foxes in blue scarves. The top row starts from a generated sprite and the bottom row from a hand-drawn sprite. Both keep their faces at twice the resolution.](docs/reference.png)
+
+* **Top row** shows a generated 32×32 fox, a 64×64 Remix and a 64×64 Silhouette with reference colors locked. To reproduce it, use “cute forest fox wearing a blue scarf” with seed 318 and Pixel shading enabled. Pin that frame for both runs. Use seed 77 at 45% for Remix and seed 99 at 50% for Silhouette.
+* **Bottom row** starts with the hand-drawn 32×32 starter. The middle shows Scale at 64×64. The right shows Remix at 64×64 with “orange fox, blue scarf, gold pin, bushy tail”, seed 77 and 45% variation. All six sprites are enlarged for inspection.
 
 | Mode | Effect |
 | --- | --- |
+| Scale | Keep the source colors. Smooth corners with existing pixels at 2× or 4×. Other ratios use nearest-neighbor sampling. |
 | Palette | Generate a different subject with colors sampled from the reference. Available at every size. |
-| Remix | Start the 32×32 or 64×64 generation from a noisy copy of the reference. Lower variation keeps it closer. |
-| Silhouette | Remix and enforce the reference's binary transparency mask, sampled at the output resolution. Use a transparent PNG. |
+| Remix | Guide a 32×32 or 64×64 sprite with an existing frame. |
+| Silhouette | Keep the original outline and gaps using a nearest-neighbor transparency mask. Use a transparent PNG. |
 
-**Keep reference colors** also limits Remix or Silhouette to the sampled colors (up to 256). A separate style palette applies only when reference colors are unlocked. The model can change small details or ignore a requested color. Use Replace for an exact color change. Generated sprites remain flat images. Motion studio uses the separate Character rig.
+**Variation** defaults to 30%. Through 50%, Remix and Silhouette transfer color and shading to the reference while protecting small details. Above 50%, the model can redraw the interior and change facial features. **Keep reference colors** limits the result to the sampled palette (up to 256 colors). This can make subtle changes hard to see. Use Replace for an exact color change.
 
-The 32×32 model predicts transparency. At 64×64, Remove background requests a white backdrop and removes connected near-white areas and small stray marks. Check the result on a contrasting background. Disable this option for scenery or pale subjects. At 16×16, the editor removes the dominant border color. The default large sprite palettes use up to 32 or 64 colors respectively.
+**Pixel shading** groups similar colors, cools dark tones and adds stepped lighting to new 32×32 and 64×64 sprites. For transparent 64×64 generation without a shape reference, it starts with a 32×32 pose and uses the 64×64 model for shading. Turn it off for a direct sample at the selected resolution.
 
-![A fox at 32 pixels, a 64 pixel remix, and a 64 pixel version using the original outline and palette](docs/reference.png)
-
-From left to right, the same fox appears as a 32×32 original, a 64×64 remix and a 64×64 silhouette with its reference colors locked. All three are enlarged for comparison.
+The 32×32 model predicts transparency. Direct 64×64 samples use a white backdrop when **Remove background** is on. Check pale subjects against a contrasting background. At 16×16 the editor removes the dominant border color. Icons are still images. Motion studio uses the separate Character rig.
 
 ## Animate a character
 
@@ -100,7 +104,7 @@ Call `make_sprite` with `kind: "Icon"`, `size: 32`, a prompt and a seed. Reuse t
 }
 ```
 
-Choose `palette`, `remix` or `silhouette` for `referenceMode`. Strength accepts 0.10–0.95. Set a longer tool timeout on slower CPUs.
+Choose `scale`, `palette`, `remix` or `silhouette` for `referenceMode`. Use `scale` with a saved frame to resize it without inference. Remix and Silhouette accept `strength` from 0.10 to 0.95. Stay at or below 0.50 for shading changes. Set `polish: false` for direct sampling of new sprites. Set a longer tool timeout on slower CPUs.
 
 ### Animate through MCP
 

@@ -37,7 +37,7 @@ const tool = (name, description, inputSchema, run) =>
   })
 tool(
   'make_sprite',
-  'Create local pixel art. Icon uses English text. Size 16 gives four options. Sizes 32 and 64 generate one native sprite with the optional local model. Use referenceId with palette, remix or silhouette mode. Palette works at any size. Remix guides image content, silhouette enforces the reference alpha mask, both require 32/64. A smaller strength retains more detail. 64px background removal is approximate. Actor uses a preset hat and style for an 8-direction walk and idle. Tiles generates 16 Wang tiles. Saves each result in Sprite Foundry and returns folders containing sheet.png, sheet.json and source.json.',
+  'Create local pixel art. Icon uses English text. Size 16 gives four options. Sizes 32 and 64 generate one native sprite with the optional local model. Use referenceId with scale, palette, remix or silhouette mode. Scale resizes without a model and keeps source colors. Palette works at any size. Remix follows content and silhouette locks the alpha mask at 32/64. Up to 0.5 strength transfers shading while protecting features. Above 0.5 redraws. 64px background removal is approximate. Actor uses a preset hat and style for an 8-direction walk and idle. Tiles generates 16 Wang tiles. Saves each result in Sprite Foundry and returns folders containing sheet.png, sheet.json and source.json.',
   settings.shape,
   async (input) => {
     const result = []

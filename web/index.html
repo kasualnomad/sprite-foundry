@@ -50,6 +50,7 @@
                 <canvas id="refPreview"></canvas>
                 <select id="refMode" aria-label="Reference mode">
                   <option value="palette">Palette</option>
+                  <option value="scale">Scale</option>
                   <option value="remix">Remix</option>
                   <option value="silhouette">Silhouette</option>
                 </select>
@@ -59,15 +60,18 @@
               <div id="changeBox">
                 <label
                   >Variation
-                  <input type="range" id="strength" min="10" max="95" value="45" /><output
+                  <input type="range" id="strength" min="10" max="95" value="30" /><output
                     id="amount"
-                    >45%</output
+                    >30%</output
                   ></label
                 >
                 <label><input id="match" type="checkbox" />Keep reference colors</label>
               </div>
             </div>
           </div>
+          <label id="polishLabel" hidden
+            ><input id="polish" type="checkbox" checked /> Pixel shading</label
+          >
           <label id="cutLabel"
             ><input id="transparent" type="checkbox" checked /> Remove background</label
           >
@@ -81,7 +85,7 @@
           <h3>Color style</h3>
           <div id="styles"></div>
         </section>
-        <section>
+        <section id="seedBox">
           <h3>Seed</h3>
           <div class="line">
             <input

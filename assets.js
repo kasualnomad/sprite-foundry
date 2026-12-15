@@ -47,15 +47,19 @@ export const settings = z.object({
   transparent: z.boolean().default(true),
   lockPalette: z.boolean().default(false),
   size: z.union([z.literal(16), z.literal(32), z.literal(64)]).default(16),
+  polish: z
+    .boolean()
+    .default(true)
+    .describe('Clean and light new 32/64 px art. Turn off for the original model palette.'),
   referenceId: z.uuid().optional().describe('Saved sprite ID. Only used for Icon generation.'),
   referenceTrack: z.number().int().min(0).default(0),
   referenceFrame: z.number().int().min(0).default(0),
-  referenceMode: z.enum(['palette', 'remix', 'silhouette']).default('palette'),
+  referenceMode: z.enum(['palette', 'remix', 'silhouette', 'scale']).default('palette'),
   strength: z
     .number()
     .min(0.1)
     .max(0.95)
-    .default(0.45)
+    .default(0.3)
     .describe('Amount to change from the reference for remix or silhouette.'),
   matchColors: z
     .boolean()
@@ -140,8 +144,28 @@ export async function generate(options, { progress, signal } = {}) {
       throw Error('Choose a reference image first.')
     const guide = source ? prepareReference(source, s.size, s.referenceMode) : null
     const finish = (bytes, i) => finishIcon(s, bytes, guide, palette(s.style), i + 1)
+    if (s.referenceMode === 'scale') return [finish(null, 0)]
     if (s.size !== 16) {
       const { highres } = await import('./highres.js')
+      // For transparent 64 px icons, use the alpha-aware 32 px model to
+      // establish a pose before asking the 64 px model to refine its colors.
+      if (s.size === 64 && s.transparent && s.polish && !guide?.mask) {
+        const draft = { ...s, size: 32, lockPalette: false, steps: 24 }
+        const refine = { ...s, strength: 0.45, steps: 40 }
+        const total = draft.steps + Math.ceil(refine.steps * refine.strength)
+        const bytes = await highres({ ...draft, signal, progress: (i) => progress?.(i, total) })
+        const icon = finishIcon(draft, bytes, null, [], 1)
+        const layout = prepareReference({ size: 32, pixels: icon.tracks[0].frames[0] }, 64, 'remix')
+        const data = await highres({
+          ...refine,
+          initial: layout.initial,
+          signal,
+          progress: (i) => progress?.(draft.steps + i, total),
+        })
+        return [
+          finishIcon(refine, data, { ...layout, palette: guide?.palette }, palette(s.style), 1),
+        ]
+      }
       const data = await highres({ ...s, initial: guide?.initial, signal, progress })
       return [finish(data, 0)]
     }

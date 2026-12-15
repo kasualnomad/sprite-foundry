@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { hex, rgb, recolor, reduceColors, cutout } from './web/art.js'
+import { doublePixels, light, simplify, trimFringe, shadeReference } from './pixels.js'
 
 const reference = z
   .object({
@@ -26,19 +27,29 @@ export function prepareReference(input, n, mode) {
   reduceColors(small, 256)
   const palette = [...new Set(swatches.filter(Boolean))]
   if (mode === 'palette') return { palette }
-  if (n === 16) throw Error('Remix and silhouette need a 32 or 64 px output.')
+  if (n === 16 && mode !== 'scale') throw Error('Remix and silhouette need a 32 or 64 px output.')
   const mask = Array.from({ length: n * n }, (_, i) => {
     const at = (x) => Math.floor(((x + 0.5) * size) / n)
     return pixels[at(i % n) + size * at(Math.floor(i / n))]
   })
   if (!mask.some(Boolean)) throw Error('Reference too small for this size.')
+  let contours = pixels
+  let width = size
+  if ([2, 4].includes(n / size)) {
+    while (width < n) {
+      contours = doublePixels(contours, width)
+      width *= 2
+    }
+  } else contours = mask
+  if (mode === 'scale') return { contours, mask, palette }
+  if (mode === 'silhouette') contours = mask.map((c, i) => c && (contours[i] || c))
   const initial = new Uint8Array(n * n * 4)
   for (let i = 0; i < mask.length; i++) {
     const c = mask[i]
     // The 64 px model was trained with opaque backgrounds.
     initial.set(c ? [...rgb(c), 255] : n === 64 ? [255, 255, 255, 255] : [0, 0, 0, 0], 4 * i)
   }
-  return { initial, mask, palette }
+  return { initial, mask, palette, contours }
 }
 
 // Only flood a nearly white studio background if the border supports it.
@@ -91,36 +102,54 @@ export function removeWhite(frame, n) {
 export function finishIcon(s, data, guide, styleColors, variant) {
   const n = s.size,
     channels = n === 16 ? 3 : 4
-  const frame = Array.from({ length: n * n }, (_, i) => {
-    const k = i * channels
-    if (guide?.mask && s.referenceMode === 'silhouette') {
-      if (!guide.mask[i]) return null
-      // Recover reference details when a sample leaves a hole in the mask.
-      if (n === 32 && data[k + 3] < 128) return guide.mask[i]
-    } else if (n === 32 && s.transparent && data[k + 3] < 128) return null
-    return hex(data.subarray(k, k + 3))
-  })
-  if (s.transparent && !(guide?.mask && s.referenceMode === 'silhouette')) {
+  const scale = s.referenceMode === 'scale'
+  const protectedShape = !scale && guide?.mask && s.strength <= 0.5
+  let frame = scale
+    ? guide.contours.slice()
+    : Array.from({ length: n * n }, (_, i) => {
+        const k = i * channels
+        if (guide?.mask && s.referenceMode === 'silhouette') {
+          if (!guide.mask[i]) return null
+          // Recover reference details when a sample leaves a hole in the mask.
+          if (n === 32 && data[k + 3] < 128) return guide.mask[i]
+        } else if (n === 32 && s.transparent && data[k + 3] < 128) return null
+        return hex(data.subarray(k, k + 3))
+      })
+  if (!scale && s.transparent && !(guide?.mask && s.referenceMode === 'silhouette')) {
     if (n === 16) cutout(frame)
     if (n === 64) removeWhite(frame, n)
+  }
+  if (protectedShape) {
+    const sample = frame
+    frame = shadeReference(guide.contours, sample, s.strength, s.matchColors)
+    if (!s.transparent && s.referenceMode === 'remix') {
+      frame = frame.map((c, i) => c || sample[i])
+    }
+  } else if (!scale && n > 16) {
+    if (s.transparent && s.referenceMode !== 'silhouette') trimFringe(frame, n)
+    if (s.polish !== false) {
+      simplify(frame, n)
+      light(frame, n)
+    }
   }
   if (!frame.some(Boolean))
     throw Error('Empty output. Try a different seed or disable background removal.')
   const asset = {
-    name: s.prompt,
+    name: scale ? 'Scaled sprite' : s.prompt,
     kind: 'Icon',
     style: s.style,
-    seed: s.seed,
-    prompt: s.prompt,
-    transparent: s.transparent,
-    lockPalette: s.lockPalette,
+    ...(scale ? {} : { seed: s.seed, prompt: s.prompt }),
+    transparent: scale ? frame.includes(null) : s.referenceMode === 'silhouette' || s.transparent,
+    lockPalette: !scale && s.lockPalette,
     size: n,
     fps: 6,
     variant,
     tracks: [{ action: 'Icon', dir: '', frames: [frame] }],
   }
-  if (guide && (s.referenceMode === 'palette' || s.matchColors)) recolor(asset, guide.palette)
+  if (scale) return asset
+  if (guide?.palette && (s.referenceMode === 'palette' || s.matchColors))
+    recolor(asset, guide.palette)
   else if (s.lockPalette) recolor(asset, styleColors)
-  else if (n > 16) reduceColors(asset, n)
+  else if (n > 16) reduceColors(asset, protectedShape ? 256 : n)
   return asset
 }

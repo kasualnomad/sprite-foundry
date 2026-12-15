@@ -117,6 +117,19 @@ try {
   await click('#reduce')
   assert.equal(await p.locator('#palette button').count(), 8)
   await shot('icons')
+  await click('#resolutions [data-n="64"]')
+  await p.setInputFiles('#refFile', 'docs/fox.png')
+  await p.waitForSelector('#refPreview')
+  assert.equal(await p.inputValue('#refMode'), 'scale')
+  assert.equal(await p.isVisible('#prompt'), false)
+  await click('#generate')
+  await p.waitForFunction(
+    () =>
+      document.querySelector('#art').width === 64 && !document.querySelector('#generate').disabled,
+  )
+  await shot('scale')
+  await click('#clearRef')
+  assert.equal(await p.isVisible('#prompt'), true)
   if (process.env.FOUNDRY_LARGE === '1') {
     p.setDefaultTimeout(150000)
     await click('#resolutions [data-n="32"]')
@@ -167,6 +180,7 @@ try {
       buffer: Buffer.from(exported['sheet.png']),
     })
     await p.waitForSelector('#refPreview')
+    await p.selectOption('#refMode', 'remix')
     assert.equal(await p.locator('#refPreview').evaluate((c) => c.width), 64)
     await click('#generate')
     await click('#stopJob')

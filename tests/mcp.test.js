@@ -48,6 +48,16 @@ test('MCP client creates, edits, inspects and lists isolated versions', async ()
     })
     assert.ok(duplicate.isError)
     assert.equal((await call('list_sprites')).length, 4)
+    const scaled = await call('make_sprite', {
+      kind: 'Icon',
+      size: 64,
+      referenceId: id,
+      referenceMode: 'scale',
+    })
+    const scaledView = await call('view_sprite', { id: scaled.id })
+    assert.equal(scaledView.size, 64)
+    const actor = await call('view_sprite', { id })
+    assert.ok(scaledView.colors.every((c) => actor.colors.includes(c)))
     if (process.env.FOUNDRY_LARGE === '1') {
       const input = await call('make_sprite', {
         kind: 'Icon',
@@ -70,7 +80,16 @@ test('MCP client creates, edits, inspects and lists isolated versions', async ()
       assert.equal(src.size, 32)
       assert.equal(dst.size, 64)
       assert.ok(dst.colors.every((c) => src.colors.includes(c)))
-      console.log('MCP native generation and reference palette passed')
+      const generated = await call('make_sprite', {
+        kind: 'Icon',
+        size: 64,
+        seed: 318,
+        prompt: 'cute forest fox wearing a blue scarf',
+      })
+      const result = await call('view_sprite', { id: generated.id })
+      assert.equal(result.size, 64)
+      assert.ok(result.colors.length > 1 && result.colors.length <= 64)
+      console.log('MCP guided generation and reference palette passed')
     }
   } finally {
     await client.close()
