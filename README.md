@@ -29,11 +29,25 @@ The model installer downloads about 246 MB of weights and verifies their SHA-256
 
 Use B for pencil, E for eraser, F for connected fill, I or right-click for sampling, G for grid and Space for playback. Ctrl+Z and Ctrl+Y undo and redo pixel changes. Select a swatch, change its color using the picker or hex field, then press Replace to change every matching pixel in every frame.
 
+## Animate a character
+
+![Four procedural actions showing a run, jump, dance and wave](docs/motions.gif)
+
+1. Open a Character and select **Motion** beside the action menu. Try Run, Jump, Wave, Dance, Trudge, Climb or Bow. Select Custom to start from a neutral pose.
+2. Pick a frame, then adjust the sliders. A diamond marks each keyframe. The editor fills in the poses between them. Test different directions and turn Loop off for a one-shot.
+3. Name the motion and choose **Add animation**. Use the action menu to switch between clips. Save a version or export the result.
+
+A character can hold up to eight extra actions of 2–16 frames each. Each new action has its own speed and loop setting. Walk and Idle share the original speed. Motion uses the original rig and infers palette changes from Walk and Idle. Hand-painted details stay on the frames you edited. Replacing an action redraws that action in all directions. Use a fresh name to keep both versions. Imported PNGs have no rig.
+
 ## Save and export
 
 Save or Ctrl+S writes a new version in `library/<id>/`. Unsaved edits are held in the tab. Save before closing it. The Library button reopens versions from both the browser and Codex.
 
-Export downloads either the current PNG at native or 8× scale, or a ZIP. Copy `sheet.png` and `sheet.json` into a game. Keep `source.json` for edits. Read the frame rectangles in top-left pixel coordinates. Group by action and dir, then play in index order at the recorded fps. Idle rows use four of six cells. The unused cells are transparent. The actor pivot is (16, 30). Terrain uses masks 0–15 with corner weights NW=1, NE=2, SE=4, SW=8.
+Export downloads either the current PNG at native or 8× scale, or a ZIP. Copy `sheet.png` and `sheet.json` into a game. Keep `source.json` for edits. Read the frame rectangles in top-left pixel coordinates. Group by action and dir, then play in index order at the recorded fps. Idle rows use four cells. The unused cells are transparent. The actor pivot is (16, 30). Terrain uses masks 0–15 with corner weights NW=1, NE=2, SE=4, SW=8.
+
+For characters with extra motions, `sheet.json` version 2 includes `animations` with per-action fps and loop settings. Apply the frame's signed `offsetY` to its draw position in pixels, with positive Y pointing down. For example, -8 places the character eight pixels higher.
+
+For simpler playback, choose a **32×40 strip** from Export. This ZIP contains `strip.png` and `strip.json` for the selected action, either in one direction or all eight. The pixels already include jump height. Draw every cell at pivot (16, 38) without another vertical offset.
 
 ## Optional Codex integration
 
@@ -48,6 +62,38 @@ Open a new Codex session and try this request.
 > Use sprite_foundry to generate four turquoise potion icons with seed 317 and show me the options.
 
 `make_sprite` returns previews and local folders. Use `list_sprites`, `view_sprite` and `edit_sprite` to work with saved versions. Only the Icon generator uses prompt text. Update the MCP path if you move the checkout.
+
+### Animate through MCP
+
+> Use sprite_foundry to make a Tidepool Ranger. Give them a tired walk, then a victory dance with both arms up. Check the poses and export the dance facing southeast.
+
+Your assistant interprets the request and sends keyframes to the local renderer. The renderer works without model weights or a hosted API. Your assistant may have its own service costs.
+
+| Tool | What it does |
+| --- | --- |
+| `list_motions` | Returns presets, pose controls and ranges. |
+| `create_animation` | Adds a preset or custom clip to a saved Actor and returns a new ID. Use this ID for the next edit. |
+| `validate_animation` | Shows a contact sheet and flags empty frames, static directions and possible edge clipping. |
+| `export_spritesheet` | Writes a 32×40 strip and metadata under `library/exports/`. Pass `dir` for a single facing. |
+
+Example arguments for `create_animation` follow. Substitute the ID returned by `make_sprite`. The editor numbers poses from 1, while MCP frame indices start at 0. Each key specifies a complete pose, with omitted controls set to neutral. Arms and feet refer to the sprite before horizontal mirroring.
+
+```json
+{
+  "id": "<actor-id>",
+  "action": "Cheer",
+  "frames": 8,
+  "fps": 12,
+  "loop": false,
+  "keyframes": [
+    { "at": 0 },
+    { "at": 1, "bend": 2 },
+    { "at": 3, "armL": 1, "armR": 1, "lift": 5, "footL": 2, "footR": 2 },
+    { "at": 5, "armL": 0.6, "armR": 0.6, "bend": 2 },
+    { "at": 7 }
+  ]
+}
+```
 
 ## Development
 

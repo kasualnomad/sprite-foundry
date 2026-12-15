@@ -1,4 +1,6 @@
 import { actor, terrain, styles, palette, colors, reduceColors, fill, hex } from './art.js'
+import { timing, offsetY, advance, installClip } from './motion.js'
+import { openComposer } from './composer.js'
 const $ = (id) => document.getElementById(id)
 function icon(el, name) {
   const i = document.createElement('span')
@@ -34,7 +36,7 @@ async function api(path, data) {
       : {},
   )
   if (!res.ok) throw Error((await res.json()).error || 'Request failed')
-  return path === 'pack' ? res.blob() : res.json()
+  return path === 'pack' || path === 'strip' ? res.blob() : res.json()
 }
 function draw(frame, n, canvas = document.createElement('canvas')) {
   canvas.width = canvas.height = n
@@ -110,7 +112,16 @@ function snapshot() {
 }
 function remember() {
   history.push(snapshot())
-  if (history.length > 24) history.shift()
+  while (
+    history.length > 1 &&
+    (history.length > 24 ||
+      history.reduce(
+        (total, item) =>
+          total + item.asset.size ** 2 * item.asset.tracks.reduce((n, t) => n + t.frames.length, 0),
+        0,
+      ) > 3000000)
+  )
+    history.shift()
   future = []
   buttons()
 }
@@ -237,14 +248,24 @@ $('generate').onclick = async () => {
     icon(btn, 'wand-sparkles')
   }
 }
+const current = () => timing(asset, track().action)
 function size() {
+  const padded = current().keyframes?.some((k) => k.lift)
+  const height = asset.size + (padded ? 8 : 0)
   const n = asset.size
   const fit = Math.max(
     1,
-    Math.floor(Math.min($('stage').clientWidth - 40, $('stage').clientHeight - 62) / n),
+    Math.floor(
+      Math.min(($('stage').clientWidth - 40) / n, ($('stage').clientHeight - 62) / height),
+    ),
   )
   const factor = zoom || fit
-  $('paper').style.width = $('paper').style.height = n * factor + 'px'
+  $('paper').style.width = n * factor + 'px'
+  $('paper').style.height = height * factor + 'px'
+  $('paper').style.setProperty('--cell', n * factor + 'px')
+  $('paper').style.setProperty('--pad', (height - n) * factor + 'px')
+  $('paper').style.backgroundSize = 4 * factor + 'px ' + 4 * factor + 'px'
+  locate()
   $('mesh').style.backgroundSize = factor + 'px ' + factor + 'px'
   $('fit').textContent = factor + '×'
   $('minus').disabled = factor <= 1
@@ -386,10 +407,26 @@ $('art').onlostpointercapture = () => {
   drag = null
   refresh()
 }
+function locate() {
+  const dy = offsetY(asset, track().action, index)
+  $('paper').style.setProperty(
+    '--offset',
+    (dy * parseInt($('paper').style.width)) / asset.size + 'px',
+  )
+}
 function paint() {
+  locate()
   draw(frame(), asset.size, $('art'))
   if (asset.kind === 'Import' || asset.kind === 'Icon') draw(frame(), asset.size, $('preview'))
   toggle('frames', index)
+  const rail = $('frames'),
+    b = rail.children[index]
+  if (
+    b &&
+    (b.offsetLeft < rail.scrollLeft ||
+      b.offsetLeft + b.offsetWidth > rail.scrollLeft + rail.clientWidth)
+  )
+    rail.scrollLeft = Math.max(0, b.offsetLeft - rail.clientWidth / 2)
   $('number').textContent = index + 1 + ' / ' + track().frames.length
 }
 function playIcon() {
@@ -397,20 +434,45 @@ function playIcon() {
   icon($('play'), playing ? 'pause' : 'play')
 }
 $('play').onclick = () => {
+  if (!playing && !current().loop && index === track().frames.length - 1) {
+    index = 0
+    paint()
+  }
   playing = !playing
+  last = performance.now()
   playIcon()
 }
 $('fps').oninput = () => {
-  asset.fps = Number($('fps').value)
-  $('rate').textContent = asset.fps + ' fps'
+  const c = current()
+  if (c.keyframes) c.fps = Number($('fps').value)
+  else asset.fps = Number($('fps').value)
+  $('rate').textContent = current().fps + ' fps'
 }
 $('name').onchange = () => {
   $('name').value = asset.name = $('name').value.trim() || asset.name
+}
+$('motion').onclick = () => {
+  playing = false
+  playIcon()
+  openComposer(asset, track(), (clip, replace, dir) => {
+    const updated = structuredClone(asset)
+    const first = installClip(updated, clip, replace)
+    remember()
+    asset = updated
+    row = first + asset.tracks.slice(first, first + 8).findIndex((t) => t.dir === dir)
+    index = 0
+    playing = true
+    last = performance.now()
+    zoom = 0
+    refresh()
+  })
 }
 $('action').onchange = () => {
   const dir = track().dir
   row = asset.tracks.findIndex((t) => t.dir === dir && t.action === $('action').value)
   index = 0
+  zoom = 0
+  last = performance.now()
   refresh()
 }
 function refresh() {
@@ -456,13 +518,13 @@ function refresh() {
         ctx.drawImage(draw(track().frames[m], 16), x * 16, y * 16)
       }
   }
-  $('action').hidden = !a
+  $('motion').hidden = $('action').hidden = !a
   $('action').replaceChildren(
     ...[...new Set(asset.tracks.map((t) => t.action))].map((k) => new Option(k, k)),
   )
   $('action').value = track().action
-  $('fps').value = asset.fps
-  $('rate').textContent = asset.fps + ' fps'
+  $('fps').value = current().fps
+  $('rate').textContent = current().fps + ' fps'
   for (const id of ['fps', 'play', 'rate']) $(id).hidden = !isClip()
   $('frames').replaceChildren()
   track().frames.forEach((f, i) => {
@@ -484,9 +546,13 @@ function refresh() {
 }
 let last = 0
 function tick(t) {
-  if (playing && isClip() && t - last >= 1000 / asset.fps) {
-    last = t
-    index = (index + 1) % track().frames.length
+  if (playing && isClip() && t - last >= 1000 / current().fps) {
+    const interval = 1000 / current().fps
+    last = t - ((t - last) % interval)
+    const next = advance(index, track().frames.length, current().loop)
+    index = next.index
+    playing = next.playing
+    if (!playing) playIcon()
     paint()
   }
   requestAnimationFrame(tick)
@@ -533,7 +599,7 @@ $('file').onchange = async () => {
   $('file').value = ''
   if (!file) return
   try {
-    if (file.size > 6000000) throw Error('File exceeds 6 MB')
+    if (file.size > 14000000) throw Error('File exceeds 14 MB')
     if (file.name.toLowerCase().endsWith('.json')) {
       const src = JSON.parse(await file.text())
       use(await api('validate', src))
@@ -588,6 +654,29 @@ $('export').onclick = () => {
     }),
     'package',
   )
+  if (asset.kind === 'Actor')
+    for (const dir of [track().dir, undefined]) {
+      const action = track().action
+      icon(
+        button(
+          'body',
+          action + ' · ' + (dir || 'all directions') + ' · 32×40 strip (.zip)',
+          async () => {
+            $('dialog').close()
+            try {
+              const zip = await api('strip', { asset, action, dir })
+              download(
+                zip,
+                '-' + action.replace(/[^a-z0-9_-]+/gi, '-') + '-' + (dir || 'all') + '.zip',
+              )
+            } catch (e) {
+              toast(e.message)
+            }
+          },
+        ),
+        'clapperboard',
+      )
+    }
   for (const scale of [1, 8])
     icon(
       button('body', 'Current frame · ' + asset.size * scale + ' px (.png)', () => {
@@ -603,7 +692,13 @@ $('export').onclick = () => {
     )
 }
 window.onkeydown = (e) => {
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || $('dialog').open || drag) return
+  if (
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) ||
+    $('dialog').open ||
+    $('composer').open ||
+    drag
+  )
+    return
   const k = e.key.toLowerCase()
   if (e.ctrlKey || e.metaKey) {
     if (['s', 'z', 'y'].includes(k)) {

@@ -61,6 +61,54 @@ try {
   await click('#body button:first-child')
   const files = unzipSync(await readFile(await (await done).path()))
   assert.equal(JSON.parse(Buffer.from(files['sheet.json'])).frames.length, 80)
+  await click('#motion')
+  await p.selectOption('#recipe', { label: 'Jump' })
+  await click('#keys button:nth-child(6)')
+  await p.fill('#clipName', 'Hop')
+  await p.locator('#pose-lift').press('ArrowLeft')
+  await shot('motion')
+  await click('#applyMotion')
+  assert.equal(await p.inputValue('#action'), 'Hop')
+  await p.waitForFunction(() =>
+    document.querySelector('#play .icon').style.cssText.includes('play.svg'),
+  )
+  assert.equal(await p.textContent('#number'), '12 / 12')
+  await click('#frames button:nth-child(6)')
+  assert.equal(
+    await p.evaluate(
+      () =>
+        document.querySelector('#art').getBoundingClientRect().top -
+        document.querySelector('#paper').getBoundingClientRect().top,
+    ),
+    await p.evaluate(
+      () =>
+        document.querySelector('#art').width &&
+        document.querySelector('#art').getBoundingClientRect().width / 32,
+    ),
+  )
+  await shot('hop')
+  await click('#undo')
+  assert.equal(await p.locator('#action option').count(), 2)
+  await click('#redo')
+  assert.equal(await p.inputValue('#action'), 'Hop')
+  await click('#motion')
+  await click('#applyMotion')
+  await p.waitForSelector('#motionError:not(:empty)')
+  await click('#overwrite')
+  await click('#applyMotion')
+  await p.waitForSelector('#composer', { state: 'hidden' })
+  await click('#export')
+  const animatedDownload = p.waitForEvent('download')
+  await click('#body button:first-child')
+  const bundle = unzipSync(await readFile(await (await animatedDownload).path()))
+  const meta = JSON.parse(Buffer.from(bundle['sheet.json']))
+  assert.equal(meta.frames.length, 176)
+  assert.equal(meta.frames[85].offsetY, -7)
+  await click('#export')
+  const stripDownload = p.waitForEvent('download')
+  await click('#body button:nth-child(2)')
+  const stripFiles = unzipSync(await readFile(await (await stripDownload).path()))
+  assert.equal(JSON.parse(Buffer.from(stripFiles['strip.json'])).frames.length, 12)
   await click('#modes button:has-text("AI icon")')
   await click('#generate')
   await p.waitForSelector('#variants button')
@@ -80,9 +128,10 @@ try {
   await p.setInputFiles('#file', {
     name: 'source.json',
     mimeType: 'application/json',
-    buffer: Buffer.from(files['source.json']),
+    buffer: Buffer.from(bundle['source.json']),
   })
-  await p.waitForTimeout(200)
+  await p.waitForSelector('#action option[value=Hop]', { state: 'attached' })
+  await p.selectOption('#action', 'Hop')
   await p.setViewportSize({ width: 390, height: 850 })
   await p.waitForTimeout(200)
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))

@@ -86,6 +86,9 @@
           <div class="line">
             <h2 id="tracks">Animation</h2>
             <select id="action" aria-label="Action"></select>
+            <button id="motion" data-icon="clapperboard" title="Add or edit an animation">
+              Motion
+            </button>
             <div class="spacer"></div>
             <span id="number"></span><button id="play" title="Play or pause (Space)"></button
             ><input type="range" min="1" max="24" id="fps" aria-label="Frames per second" /><span
@@ -135,6 +138,54 @@
         </section>
       </aside>
     </main>
+    <dialog id="composer">
+      <div class="line">
+        <h2>Motion studio</h2>
+        <div class="spacer"></div>
+        <button id="cancelMotion" data-icon="x" title="Close"></button>
+      </div>
+      <div class="motionGrid">
+        <div>
+          <div class="line">
+            <select id="recipe" aria-label="Motion template"></select
+            ><input
+              id="clipName"
+              maxlength="32"
+              aria-label="Action name"
+              placeholder="Action name"
+            />
+          </div>
+          <div class="screen"><canvas id="motionArt" width="40" height="40"></canvas></div>
+          <div class="line">
+            <button id="motionPlay">Play</button
+            ><select id="facing" aria-label="Preview direction"></select>
+            <div class="spacer"></div>
+            <label><input id="repeat" type="checkbox" />Loop</label>
+          </div>
+          <div class="line">
+            <label>Frames <input type="number" id="length" min="2" max="16" /></label
+            ><label>FPS <input type="number" id="speed" min="1" max="24" /></label>
+          </div>
+        </div>
+        <div>
+          <div class="line">
+            <h3 id="currentPose"></h3>
+            <div class="spacer"></div>
+            <button id="pin"></button>
+          </div>
+          <div id="sliders"></div>
+          <label><input type="checkbox" id="blink" />Close eyes</label>
+        </div>
+      </div>
+      <div id="keys"></div>
+      <p>Diamonds mark keyframes. Select a frame and adjust its pose to add a keyframe.</p>
+      <div class="line">
+        <label><input type="checkbox" id="overwrite" />Replace matching action and its edits</label>
+        <div class="spacer"></div>
+        <button class="primary" id="applyMotion">Add animation</button>
+      </div>
+      <p id="motionError" role="alert"></p>
+    </dialog>
     <dialog id="dialog">
       <div class="line">
         <h2 id="title"></h2>

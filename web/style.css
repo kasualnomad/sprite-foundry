@@ -700,3 +700,166 @@ article {
   padding: 8px;
   font-size: 12px;
 }
+#frames {
+  position: relative;
+}
+#action {
+  max-width: 130px;
+}
+#motion {
+  padding: 7px 9px;
+  color: var(--gold);
+}
+#paper #art,
+#paper #mesh {
+  position: absolute;
+  top: calc(var(--pad) + var(--offset));
+  height: var(--cell);
+}
+#composer {
+  width: 705px;
+  max-width: 95vw;
+  max-height: 95dvh;
+}
+#composer h3,
+#composer label {
+  margin: 0;
+}
+#composer .line {
+  gap: 10px;
+}
+#composer input[type='number'] {
+  max-width: 65px;
+  padding: 6px;
+}
+#composer .line + .line {
+  margin-top: 10px;
+}
+#composer select,
+#composer input {
+  padding: 8px;
+}
+#composer .screen {
+  background: radial-gradient(#353843 1px, transparent 1px) #171920;
+  background-size: 12px 12px;
+  border-radius: 9px;
+  margin: 12px 0;
+}
+#motionArt {
+  width: min(100%, 29vh);
+  margin: auto;
+}
+#clipName {
+  width: 50%;
+}
+#recipe {
+  width: 50%;
+}
+.motionGrid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 24px;
+  margin: 18px auto;
+}
+#sliders label {
+  display: grid;
+  grid-template-columns: 80px 1fr 34px;
+  gap: 6px;
+  margin: 10px 0;
+}
+#sliders input {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+#sliders output {
+  text-align: right;
+  color: var(--gold);
+  font:
+    12px Consolas,
+    monospace;
+}
+#keys {
+  display: flex;
+  gap: 5px;
+  overflow: auto;
+}
+#keys button {
+  padding: 6px 1px;
+  flex: 1;
+  min-width: 27px;
+  display: grid;
+  gap: 4px;
+  font:
+    12px Consolas,
+    monospace;
+}
+#keys button:before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--edge);
+  margin: auto;
+}
+#keys button.marked:before {
+  background: var(--gold);
+}
+#motionError {
+  color: #ffbc97;
+  margin-bottom: 0;
+}
+#motionError:empty {
+  display: none;
+}
+@media (max-width: 1200px) {
+  #timeline #tracks {
+    display: none;
+  }
+  #action {
+    margin: 0;
+    max-width: 105px;
+  }
+  #timeline .line {
+    gap: 5px;
+  }
+}
+@media (max-width: 1010px) {
+  #timeline #number {
+    display: none;
+  }
+  #fps {
+    width: 54px;
+  }
+}
+@media (max-width: 680px) {
+  .motionGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  #composer {
+    padding: 14px;
+  }
+  #composer .line {
+    flex-wrap: wrap;
+  }
+  #clipName,
+  #recipe {
+    width: 47%;
+  }
+  #motionArt {
+    width: 150px;
+  }
+  #timeline .line {
+    flex-wrap: wrap;
+  }
+  #motion {
+    font-size: 11px;
+  }
+  #motion .icon {
+    display: none;
+  }
+  #timeline .spacer {
+    display: none;
+  }
+}

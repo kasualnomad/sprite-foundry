@@ -26,6 +26,28 @@ test('MCP client creates, edits, inspects and lists isolated versions', async ()
     assert.notEqual(id, edited.id)
     assert.ok((await call('view_sprite', { id: edited.id })).colors.includes('#abcdef'))
     assert.equal((await call('list_sprites')).length, 2)
+    assert.ok((await call('list_motions')).presets.Wave)
+    const run = await call('create_animation', { id: edited.id, preset: 'Run' })
+    assert.equal(run.frames, 8)
+    assert.deepEqual(run.warnings, [])
+    const clip = await call('create_animation', {
+      id: run.id,
+      action: 'Salute',
+      frames: 6,
+      loop: false,
+      keyframes: [{ at: 0 }, { at: 3, armR: 1 }, { at: 5 }],
+    })
+    const view = await call('validate_animation', { id: clip.id, action: 'Salute', dir: 'NW' })
+    assert.equal(view.directions.length, 8)
+    assert.ok((await call('view_sprite', { id: clip.id })).colors.includes('#abcdef'))
+    const exported = await call('export_spritesheet', { id: clip.id, action: 'Salute', dir: 'N' })
+    assert.equal(exported.frameCount, 6)
+    const duplicate = await client.callTool({
+      name: 'create_animation',
+      arguments: { id: run.id, preset: 'Run' },
+    })
+    assert.ok(duplicate.isError)
+    assert.equal((await call('list_sprites')).length, 4)
   } finally {
     await client.close()
     await rm(folder, { recursive: true, force: true })

@@ -5,8 +5,44 @@ import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { rgb, hex, colors, cutout, actor, terrain, styles, palette, recolor } from './web/art.js'
-
+import {
+  rgb,
+  hex,
+  colors,
+  cutout,
+  actor,
+  terrain,
+  styles,
+  palette,
+  recolor,
+  dirs,
+} from './web/art.js'
+import { controls, timing, offsetY } from './web/motion.js'
+const keyframe = z.strictObject({
+  at: z.number().int().min(0).max(15),
+  ...Object.fromEntries(
+    Object.entries(controls).map(([key, [, min, max, step]]) => {
+      const value = z.number().min(min).max(max)
+      return [key, (step === 1 ? value.int() : value).optional()]
+    }),
+  ),
+  blink: z.boolean().optional(),
+})
+export const clipSchema = z
+  .strictObject({
+    action: z.string().trim().min(1).max(32),
+    frames: z.number().int().min(2).max(16),
+    fps: z.number().int().min(1).max(24),
+    loop: z.boolean(),
+    keyframes: z.array(keyframe).min(2).max(16),
+  })
+  .refine(
+    (c) =>
+      c.keyframes.every(
+        (k, i) => k.at < c.frames && (i === 0 ? k.at === 0 : k.at > c.keyframes[i - 1].at),
+      ),
+    'Start at frame zero and use increasing key indices below the frame count.',
+  )
 export const root =
   process.env.FOUNDRY_LIBRARY || fileURLToPath(new URL('./library/', import.meta.url))
 const seed = z.number().int().min(0).max(2147483647)
@@ -34,6 +70,7 @@ export const schema = z
     variant: z.number().int().min(1).max(4).optional(),
     size: z.number().int().min(1).max(128),
     fps: z.number().int().min(1).max(24),
+    clips: z.array(clipSchema).max(8).optional(),
     tracks: z
       .array(
         z.object({
@@ -43,32 +80,35 @@ export const schema = z
         }),
       )
       .min(1)
-      .max(16),
+      .max(80),
   })
   .refine(
     (a) =>
       a.tracks.every((t) => t.frames.every((f) => f.length === a.size ** 2)) &&
-      a.size ** 2 * a.tracks.length * Math.max(...a.tracks.map((t) => t.frames.length)) <= 524288,
+      a.size ** 2 * a.tracks.length * Math.max(...a.tracks.map((t) => t.frames.length)) <=
+        (a.kind === 'Actor' ? 1310720 : 524288),
     'Invalid sheet dimensions',
   )
   .refine((a) => {
     if (a.kind === 'Actor') {
-      const ref = actor()
+      const clips = [
+        { action: 'Walk', frames: 6 },
+        { action: 'Idle', frames: 4 },
+        ...(a.clips ?? []),
+      ]
       return (
         a.size === 32 &&
         !!a.style &&
-        a.tracks.length === 16 &&
+        new Set(clips.map((c) => c.action.toLowerCase())).size === clips.length &&
+        a.tracks.length === 8 * clips.length &&
         a.tracks.every((t, i) => {
-          const other = ref.tracks[i]
-          return (
-            t.action === other.action &&
-            t.dir === other.dir &&
-            t.frames.length === other.frames.length
-          )
+          const c = clips[Math.floor(i / 8)]
+          return t.action === c.action && t.dir === dirs[i % 8] && t.frames.length === c.frames
         })
       )
     }
     return (
+      !a.clips &&
       a.tracks.length === 1 &&
       (a.kind === 'Import' ||
         (a.size === 16 && a.tracks[0].frames.length === (a.kind === 'Tiles' ? 16 : 1)))
@@ -128,6 +168,7 @@ export function render(asset, scale = 1) {
         w: n * scale,
         h: n * scale,
         ...(tiles ? { cornerMask: j } : {}),
+        ...(asset.clips?.length ? { offsetY: offsetY(asset, action, j) * scale } : {}),
       })
       cell.forEach((c, i) => {
         if (!c) return
@@ -140,13 +181,21 @@ export function render(asset, scale = 1) {
     }),
   )
   const json = {
-    version: 1,
+    version: asset.clips?.length ? 2 : 1,
     image: 'sheet.png',
     name: asset.name,
     width,
     height,
     fps: asset.fps,
     origin: 'top-left',
+    ...(asset.clips?.length
+      ? {
+          animations: [...new Set(tracks.map((t) => t.action))].map((action) => {
+            const { fps, loop } = timing(asset, action)
+            return { action, fps, loop }
+          }),
+        }
+      : {}),
     pivot:
       asset.kind === 'Actor'
         ? [16 * scale, 30 * scale]

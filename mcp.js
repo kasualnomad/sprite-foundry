@@ -1,10 +1,21 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
-import { generate, settings, color, save, list, load, render, idSchema } from './assets.js'
-import { palette, recolor, reduceColors, styles, colors } from './web/art.js'
-
-const server = new McpServer({ name: 'sprite-foundry', version: '1.0.0' })
+import {
+  generate,
+  settings,
+  color,
+  save,
+  list,
+  load,
+  render,
+  idSchema,
+  clipSchema,
+} from './assets.js'
+import { palette, recolor, reduceColors, styles, colors, dirs } from './web/art.js'
+import { presets, controls, installClip } from './web/motion.js'
+import { strip, inspectClip, exportClip } from './animation.js'
+const server = new McpServer({ name: 'sprite-foundry', version: '1.1.0' })
 const text = (data) => ({ type: 'text', text: JSON.stringify(data) })
 function preview(a, track = 0, frame = 0) {
   const cell = a.tracks[track]?.frames[frame]
@@ -52,6 +63,7 @@ tool(
         colors: colors(a).slice(0, 256),
         size: a.size,
         fps: a.fps,
+        clips: a.clips,
         tracks: a.tracks.map((t) => [t.action, t.dir, t.frames.length]),
       }),
       preview(a, track, frame),
@@ -99,6 +111,75 @@ tool(
       cell[y * a.size + x] = c?.toLowerCase() ?? null
     }
     return [text(await save(a)), preview(a, track, frame)]
+  },
+)
+const direction = z.enum(dirs)
+const action = z.string().trim().min(1).max(32)
+function contact(a, name, dir) {
+  return {
+    type: 'image',
+    mimeType: 'image/png',
+    data: strip(a, name, dir, 2).png.toString('base64'),
+  }
+}
+tool(
+  'list_motions',
+  'List local actor motion presets, keyframes and custom pose limits. Use these as starting points for natural language requests.',
+  {},
+  async () => [
+    text({
+      presets,
+      controls,
+      format:
+        'Controls are [label,min,max,editor step]. Each key starts from neutral. at is a zero-based integer. blink is optional. L and R refer to sprite sides before facing is mirrored.',
+    }),
+  ],
+)
+tool(
+  'create_animation',
+  'Add an eight-direction motion to a saved Actor and return a new library ID with preview. Choose a preset, or supply action, frames and ordered keyframes starting at zero. Translate descriptions into poses using list_motions. Replacing an action redraws only that action.',
+  {
+    id: idSchema,
+    preset: z.enum(Object.keys(presets)).optional(),
+    action: action.optional(),
+    frames: clipSchema.shape.frames.optional(),
+    fps: clipSchema.shape.fps.optional(),
+    loop: z.boolean().optional(),
+    keyframes: clipSchema.shape.keyframes.optional(),
+    replace: z.boolean().default(false),
+    dir: direction.default('S'),
+  },
+  async ({ id, preset, replace, dir, ...fields }) => {
+    const a = await load(id)
+    if (!preset && (!fields.keyframes || !fields.frames || !fields.action))
+      throw Error('Choose a preset or specify action, frames and keyframes.')
+    const clip = clipSchema.parse({
+      fps: 10,
+      loop: true,
+      ...(preset ? presets[preset] : {}),
+      ...fields,
+    })
+    installClip(a, clip, replace)
+    const report = inspectClip(a, clip.action)
+    return [text({ ...(await save(a)), ...report }), contact(a, clip.action, dir)]
+  },
+)
+tool(
+  'validate_animation',
+  'Check all directions for empty or static animation and possible edge clipping. Return the requested direction as a frame strip.',
+  { id: idSchema, action, dir: direction.default('S') },
+  async ({ id, action, dir }) => {
+    const a = await load(id)
+    return [text(inspectClip(a, action)), contact(a, action, dir)]
+  },
+)
+tool(
+  'export_spritesheet',
+  'Export one character action as strip.png and strip.json under the local library. Omit dir to include all 8 directions. Cells are 32 by 40 with vertical movement baked in.',
+  { id: idSchema, action, dir: direction.optional() },
+  async ({ id, action, dir }) => {
+    const a = await load(id)
+    return [text(await exportClip(a, action, dir)), contact(a, action, dir ?? 'S')]
   },
 )
 await server.connect(new StdioServerTransport())

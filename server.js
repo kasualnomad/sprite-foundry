@@ -1,4 +1,6 @@
 import http from 'node:http'
+import { strip } from './animation.js'
+import { zipSync, strToU8 } from 'fflate'
 import { readFile } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { generate, pack, schema, save, load, list } from './assets.js'
@@ -8,6 +10,8 @@ const port = Number(process.env.FOUNDRY_PORT || 4317),
 const staticFiles = {
   '/': 'web/index.html',
   '/app.js': 'web/app.js',
+  '/composer.js': 'web/composer.js',
+  '/motion.js': 'web/motion.js',
   '/art.js': 'web/art.js',
   '/style.css': 'web/style.css',
   '/font.woff2': 'node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2',
@@ -53,13 +57,22 @@ const server = http.createServer(async (req, res) => {
       let size = 0,
         chunks = []
       for await (const chunk of req) {
-        if ((size += chunk.length) > 6000000) throw Error('Asset too large')
+        if ((size += chunk.length) > 14000000) throw Error('Asset too large')
         chunks.push(chunk)
       }
       const data = JSON.parse(Buffer.concat(chunks))
       if (path === '/generate') return send(await generate(data))
       if (path === '/validate') return send(schema.parse(data))
       if (path === '/save') return send(await save(data))
+      if (path === '/strip') {
+        const { png, json } = strip(schema.parse(data.asset), data.action, data.dir)
+        return send(
+          Buffer.from(
+            zipSync({ 'strip.png': png, 'strip.json': strToU8(JSON.stringify(json, null, 2)) }),
+          ),
+          'application/zip',
+        )
+      }
       if (path === '/pack') return send(pack(schema.parse(data)), 'application/zip')
     }
     send({}, 'application/json', 404)

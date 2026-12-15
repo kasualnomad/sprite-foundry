@@ -15,17 +15,20 @@ const empty = (size) => Array(size * size).fill(null)
 
 // Integer-space puppet. Far limbs disappear behind the coat. Head, cowl and scarf
 // have different silhouettes at the three-quarter, profile and back angles.
-function pose(p, dir, walk, t, seed, hat) {
+export function pose(p, dir, walk, t, seed, hat, motion = null) {
   const out = empty(32),
     sign = dir > 4 ? -1 : 1,
     angle = Math.min(dir, 8 - dir)
   const side = [0, 0.7, 1, 0.7, 0][angle],
     back = angle >= 3,
     front = angle < 2
-  const stride = walk ? [0, 1, 1, 0, -1, -1][t] : 0
+  const stride = motion?.stride ?? (walk ? [0, 1, 1, 0, -1, -1][t] : 0)
   const lift = walk ? [1, 0, 0, 1, 0, 0][t] : 0
-  const bob = walk ? lift : [0, 0, 1, 1][t]
+  const bob = motion?.bend ?? (walk ? lift : [0, 0, 1, 1][t])
+  // The upper body leans as a unit while the boots stay in world space.
+  let shift = 0
   const put = (x, y, c) => {
+    x += shift
     if (x >= 0 && x < 32 && y >= 0 && y < 32) out[y * 32 + (sign < 0 ? 31 - x : x)] = p[c]
   }
   function box(x, y, w, h, c) {
@@ -46,19 +49,56 @@ function pose(p, dir, walk, t, seed, hat) {
     )
   }
 
+  const boots = []
   for (const leg of [1, -1]) {
     const swing = stride * leg
-    const x = 16 + Math.round(leg * 3 * (1 - side) + side * swing * 4) - 2
+    const raise = motion ? (leg === 1 ? motion.footR : motion.footL) : 0
+    const knee = Math.round(raise / 2)
+    const x = 16 + Math.round(leg * (3 + knee) * (1 - side) + side * swing * 4) - 2
     const phase = (t + (leg < 0 ? 3 : 0)) % 6
-    const y = 25 - (walk ? [2, 1, 0, 0, 0, 1][phase] : 0)
+    const y = 25 - (walk ? [2, 1, 0, 0, 0, 1][phase] : Math.min(raise, 3))
+    if (raise && (!back || angle === 2)) boots.push({ x, y, raise })
     box(x, 22, 4, y - 19, 1)
     if (side) box(Math.min(14, x), 24, Math.abs(x - 14) + 4, 2, 1)
     rows(x - 1, y, ['.0000.', '.0dc0.', '.0dc00', '.0cdd0', '.00000'])
   }
+  shift = motion?.lean ?? 0
   const Y = 18 + bob
+  // Two linked segments from shoulder to glove. Positive angles raise
+  // the hand, with an elbow bend that keeps the glove clear of the hood.
+  function reach(a, amount) {
+    const theta = amount * 2.86
+    const sx = 15 + a * 5,
+      sy = Y + 2
+    const ex = sx + a * Math.round(4 * Math.sin(theta * 0.77)),
+      ey = sy + Math.round(4 * Math.cos(theta * 0.77))
+    const wx = Math.max(3 - shift, Math.min(29 - shift, ex + a * Math.round(4 * Math.sin(theta))))
+    const wy = Math.min(29, ey + Math.round(5 * Math.cos(theta)))
+    const segment = (x, y, u, v, w, c) => {
+      const n = Math.max(1, Math.abs(u - x), Math.abs(v - y))
+      for (let i = 0; i <= n; i++)
+        box(
+          Math.round(x + ((u - x) * i) / n) - Math.floor(w / 2),
+          Math.round(y + ((v - y) * i) / n) - Math.floor(w / 2),
+          w,
+          w,
+          c,
+        )
+    }
+    for (const [width, c] of [
+      [4, 0],
+      [2, 3],
+    ]) {
+      segment(sx, sy, ex, ey, width, c)
+      segment(ex, ey, wx, wy, width, c)
+    }
+    box(ex - 1, ey - 1, 2, 1, 5)
+    rows(wx - 2, wy - 2, ['.00.', '0ed0', '0dc0', '.00.'])
+  }
   const arm = (a) => {
+    if (motion && (a > 0 ? motion.armR : motion.armL) > 0) return
     const x = 14 + Math.round(a * (6 - side * 2) - side * a * stride * 3),
-      y = Y + 1 + stride * a
+      y = Y + 1 + Math.round(stride * a)
     rows(x, y, ['.00.', '0440', '0530', '0320', '0dc0', '0ed0', '.00.'])
   }
   arm(1)
@@ -90,8 +130,8 @@ function pose(p, dir, walk, t, seed, hat) {
     box(16, Y + 4, 1, 1, 11)
   }
   arm(-1)
-  const tail = walk ? [0, -1, 0, 1, 1, 0][t] : bob
-  const len = seed % 3
+  const tail = motion?.scarf ?? (walk ? [0, -1, 0, 1, 1, 0][t] : bob)
+  const len = Math.min(seed % 3, 2 + shift)
   rows(3 - len, Y - 2 + tail, [
     '.....00000000',
     '..00099988870',
@@ -122,7 +162,7 @@ function pose(p, dir, walk, t, seed, hat) {
     oval(x, h + 4, w, 9, 0)
     oval(x + 1, h + 6, w - 2, 6, 1)
     box(x + 2, h + 5, w - 4, 2, 0)
-    const blink = !walk && t === 3 && seed % 2 === 0
+    const blink = motion ? motion.blink : !walk && t === 3 && seed % 2 === 0
     for (let eye of front ? [x + 3, x + w - 5] : [x + 4]) {
       box(eye, h + 8, 2, blink ? 1 : 3, 10)
       if (!blink) box(eye, h + 8, 2, 1, 11)
@@ -155,6 +195,19 @@ function pose(p, dir, walk, t, seed, hat) {
     rows(x, h + 6, ['.00.', '0ea0', '0ad0', '.00.'])
   }
   if (seed % 2) box(10, h + 4, 2, 1, 5)
+  // The toes of a bent leg pass in front of the hem on forward views.
+  const lean = shift
+  shift = 0
+  for (const { x, y, raise } of boots) {
+    rows(
+      x,
+      y + 1,
+      raise >= 4 ? ['.000.', '0edc0', '0dc00', '.00..'] : ['.000.', '0dc00', '0cdd0', '00000'],
+    )
+  }
+  shift = lean
+  if (motion?.armL > 0) reach(-1, motion.armL)
+  if (motion?.armR > 0) reach(1, motion.armR)
   return out
 }
 
