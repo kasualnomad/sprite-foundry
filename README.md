@@ -25,11 +25,25 @@ For native 32×32 and 64×64 generation, run `npm run models:large` once in the 
 ## Make an asset
 
 * **Character** makes a hooded traveler with three headwear shapes and five color styles. Choose a preset, then Generate. Try the direction buttons, Walk or Idle, and the speed slider. The seed changes small details. The actor uses a hand-built pixel rig. Each 32×32 pose has a fixed ground anchor. Edit a frame to change that pose only.
-* **AI icon** runs a local model. Try a short English prompt like “brass lantern with cyan glass”. Choose 16×16 for four quick variations, or 32×32 or 64×64 for a single larger sprite. Use the dice to try another seed. [Icon preview](docs/icons.png)
+* **AI icon** runs a local model. Try a short English prompt like “brass lantern with cyan glass”. Choose 16×16 for four quick variations, or 32×32 or 64×64 for a single sprite or a ranked set. Use the dice to try another seed. [Icon preview](docs/icons.png)
 * **Tiles** generates one procedural 16×16 two-material transition set. Check the composed map on the right. Manual edits to an edge can break a seam. [Tile preview](docs/tiles.png)
 * **Import** opens an exported source.json, a square PNG up to 128×128, or a single horizontal strip of up to 32 square frames. Alpha becomes transparent below 128 and opaque otherwise. The swatch list shows the first 256 colors. Use Reduce colors to share one palette across a whole clip.
 
 Use B for pencil, E for eraser, F for connected fill, I or right-click for sampling, G for grid and Space for playback. Ctrl+Z and Ctrl+Y undo and redo pixel changes. Select a swatch, change its color using the picker or hex field, then press Replace to change every matching pixel in every frame.
+
+## Compare sprite drafts
+
+![Twelve automatically selected sprites, including a fox, a dragon, a kitten, a knight, a potion, a lantern, a mushroom and a chest](docs/gallery.png)
+
+Each sprite is the first result from **Compare 4 seeds** at 32×32, enlarged 5×. Each prompt used seeds 317 through 320. [Inspect all 48 drafts](docs/candidates.png) in ranked order or run `node tests/gallery.js` to rebuild both sheets with the optional model installed.
+
+1. In **AI icon**, choose 32×32 or 64×64. Leave **Pixel shading** and **Remove background** on and clear any reference.
+2. Turn on **Compare 4 seeds**. Generate runs four consecutive seeds locally and takes about four times as long. The star marks the first choice. Pick any thumbnail under the canvas to load that sprite and its seed.
+3. To reproduce a single result, leave comparison off and use the selected seed with the same prompt and settings. To repeat a comparison, enter the original starting seed. Both sizes rank the same 32×32 drafts before the larger model adds shading.
+
+The ranking favors intact silhouettes, clear contrast, connected shapes and fewer isolated colors. For common animal prompts it also checks paired features. It cannot tell whether a sprite follows every word in the prompt. Check anatomy, accessories and colors before shipping.
+
+**Refine animal faces** looks for a pair of eyes on a front-facing animal. It can add catchlights and center the nose on a light muzzle. It skips uncertain pairs and leaves expression or color requests such as “sleeping kitten” and “green eyes” alone. Turn it off for the original face. The pass only runs on fresh cutouts or palette-guided drafts.
 
 ## Use a reference image
 
@@ -89,7 +103,7 @@ Open a new Codex session and try this request.
 
 ### Guide generation through MCP
 
-Call `make_sprite` with `kind: "Icon"`, `size: 32`, a prompt and a seed. Reuse the returned ID as `referenceId` in a second call. Select a specific frame with zero-based `referenceTrack` and `referenceFrame` if needed.
+Call `make_sprite` with `kind: "Icon"`, `size: 32`, a prompt and a seed. For fresh transparent 32×32 or 64×64 shaded icons, set `compareSeeds: true` to save four ranked results. Each returns a seed and a one-based variant number. Allow a longer timeout on slower devices. Use `mascot: false` to skip facial detailing. Reuse the returned ID as `referenceId` in a second call. Select a specific frame with zero-based `referenceTrack` and `referenceFrame` if needed.
 
 ```json
 {

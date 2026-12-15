@@ -59,12 +59,24 @@ test('MCP client creates, edits, inspects and lists isolated versions', async ()
     const actor = await call('view_sprite', { id })
     assert.ok(scaledView.colors.every((c) => actor.colors.includes(c)))
     if (process.env.FOUNDRY_LARGE === '1') {
-      const input = await call('make_sprite', {
-        kind: 'Icon',
-        size: 32,
-        prompt: 'cute forest fox wearing a blue scarf',
-        seed: 318,
+      const batch = await client.callTool({
+        name: 'make_sprite',
+        arguments: {
+          kind: 'Icon',
+          size: 32,
+          prompt: 'cute forest fox wearing a blue scarf',
+          seed: 317,
+          compareSeeds: true,
+        },
       })
+      assert.ok(!batch.isError, batch.content[0].text)
+      const ranked = batch.content.filter((b) => b.type === 'text').map((b) => JSON.parse(b.text))
+      assert.deepEqual(ranked.map((r) => r.seed).sort(), [317, 318, 319, 320])
+      assert.deepEqual(
+        ranked.map((r) => r.variant),
+        [1, 2, 3, 4],
+      )
+      const input = ranked[0]
       const variant = await call('make_sprite', {
         kind: 'Icon',
         size: 64,

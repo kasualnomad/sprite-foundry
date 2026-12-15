@@ -1,3 +1,4 @@
+import { assess } from './quality.js'
 import { z } from 'zod'
 import { PNG } from 'pngjs'
 import { zipSync, strToU8 } from 'fflate'
@@ -47,6 +48,16 @@ export const settings = z.object({
   transparent: z.boolean().default(true),
   lockPalette: z.boolean().default(false),
   size: z.union([z.literal(16), z.literal(32), z.literal(64)]).default(16),
+  compareSeeds: z
+    .boolean()
+    .default(false)
+    .describe(
+      'For new shaded 32/64 px cutouts, compare four consecutive seeds and return them strongest first.',
+    ),
+  mascot: z
+    .boolean()
+    .default(true)
+    .describe('Finish paired eyes on supported front-facing animal cutouts.'),
   polish: z
     .boolean()
     .default(true)
@@ -126,6 +137,52 @@ export const schema = z
   }, 'Unexpected tracks for asset type')
 let pending = 0,
   queue = Promise.resolve()
+// Both sizes start with the same draft. Rank before refinement so 32 and 64
+// offer the same seeds in the same order, with no extra passes for one seed.
+async function drawSet(s, guide, highres, signal, progress) {
+  const count = s.compareSeeds && !guide ? 4 : 1
+  const drafts = []
+  const steps = 24,
+    refinement = 40,
+    strength = 0.45
+  const total = count * (steps + (s.size === 64 ? Math.ceil(refinement * strength) : 0))
+  let offset = 0
+  const notify = (i) => progress?.(offset + i, total)
+  for (let i = 0; i < count; i++) {
+    signal?.throwIfAborted()
+    const seed = (s.seed + i) % 2147483648
+    const draft = { ...s, size: 32, seed, steps }
+    const bytes = await highres({ ...draft, signal, progress: notify })
+    offset += steps
+    const details = {}
+    const icon = finishIcon(draft, bytes, guide, palette(s.style), 1, details)
+    const pixels = icon.tracks[0].frames[0]
+    drafts.push({ icon, pixels, penalty: count === 1 ? 0 : assess(pixels, 32, details).penalty })
+  }
+  drafts.sort((a, b) => a.penalty - b.penalty)
+  const results = []
+  for (const { icon, pixels } of drafts) {
+    const variant = results.length + 1
+    if (s.size === 32) {
+      results.push({ ...icon, variant })
+      continue
+    }
+    const layout = prepareReference({ size: 32, pixels }, 64, 'remix')
+    const refine = { ...s, seed: icon.seed, strength }
+    const data = await highres({
+      ...refine,
+      steps: refinement,
+      initial: layout.initial,
+      signal,
+      progress: notify,
+    })
+    offset += Math.ceil(refinement * strength)
+    results.push(
+      finishIcon(refine, data, { ...layout, palette: guide?.palette }, palette(s.style), variant),
+    )
+  }
+  return results
+}
 export async function generate(options, { progress, signal } = {}) {
   const s = settings.parse(options)
   if (s.kind === 'Actor') return [actor(s.style, s.hat, s.seed)]
@@ -147,25 +204,8 @@ export async function generate(options, { progress, signal } = {}) {
     if (s.referenceMode === 'scale') return [finish(null, 0)]
     if (s.size !== 16) {
       const { highres } = await import('./highres.js')
-      // For transparent 64 px icons, use the alpha-aware 32 px model to
-      // establish a pose before asking the 64 px model to refine its colors.
-      if (s.size === 64 && s.transparent && s.polish && !guide?.mask) {
-        const draft = { ...s, size: 32, lockPalette: false, steps: 24 }
-        const refine = { ...s, strength: 0.45, steps: 40 }
-        const total = draft.steps + Math.ceil(refine.steps * refine.strength)
-        const bytes = await highres({ ...draft, signal, progress: (i) => progress?.(i, total) })
-        const icon = finishIcon(draft, bytes, null, [], 1)
-        const layout = prepareReference({ size: 32, pixels: icon.tracks[0].frames[0] }, 64, 'remix')
-        const data = await highres({
-          ...refine,
-          initial: layout.initial,
-          signal,
-          progress: (i) => progress?.(draft.steps + i, total),
-        })
-        return [
-          finishIcon(refine, data, { ...layout, palette: guide?.palette }, palette(s.style), 1),
-        ]
-      }
+      if (s.transparent && s.polish && !guide?.mask)
+        return drawSet(s, guide, highres, signal, progress)
       const data = await highres({ ...s, initial: guide?.initial, signal, progress })
       return [finish(data, 0)]
     }

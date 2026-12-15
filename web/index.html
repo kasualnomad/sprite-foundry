@@ -72,6 +72,15 @@
           <label id="polishLabel" hidden
             ><input id="polish" type="checkbox" checked /> Pixel shading</label
           >
+          <label id="mascotLabel" hidden
+            ><input id="mascot" type="checkbox" checked /> Refine animal faces</label
+          >
+          <label
+            id="compareLabel"
+            hidden
+            title="Generate four consecutive seeds locally. Takes about four times as long."
+            ><input id="compare" type="checkbox" /> Compare 4 seeds</label
+          >
           <label id="cutLabel"
             ><input id="transparent" type="checkbox" checked /> Remove background</label
           >
@@ -105,7 +114,6 @@
           </div>
         </div>
         <p class="hint" id="engine" role="status"></p>
-        <div id="variants" class="options"></div>
       </aside>
       <article>
         <div class="bar">
@@ -145,6 +153,7 @@
             ></span>
           </div>
           <div id="frames"></div>
+          <div id="variants" class="options" hidden></div>
         </div>
       </article>
       <aside class="right">

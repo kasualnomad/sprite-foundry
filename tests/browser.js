@@ -134,7 +134,8 @@ try {
     p.setDefaultTimeout(150000)
     await click('#resolutions [data-n="32"]')
     await p.fill('#prompt', 'cute forest fox wearing a blue scarf')
-    await p.fill('#seed', '318')
+    await p.fill('#seed', '317')
+    await p.check('#compare')
     await click('#generate')
     await p.waitForFunction(
       () =>
@@ -149,8 +150,20 @@ try {
             (_, i) => i % 4 === 3,
           ),
         )
+    assert.equal(await p.locator('#variants button').count(), 4)
+    assert.ok((await p.locator('#variants button').first().innerText()).includes('★'))
+    assert.ok(
+      await p
+        .locator('#variants')
+        .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
+    )
+    await shot('compare')
+    await click('#variants button[title$="318"]')
+    assert.equal(await p.inputValue('#seed'), '318')
+    assert.equal(await p.isChecked('#compare'), false)
     const original = await mask()
     await click('#capture')
+    assert.equal(await p.isVisible('#compare'), false)
     await p.selectOption('#refMode', 'silhouette')
     await p.fill('#prompt', 'cute forest fox wearing a red scarf')
     await click('#generate')

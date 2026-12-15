@@ -1,3 +1,5 @@
+import { finishFace, findEyes, mascotPrompt } from './mascot.js'
+import { frameIcon } from './quality.js'
 import { z } from 'zod'
 import { hex, rgb, recolor, reduceColors, cutout } from './web/art.js'
 import { doublePixels, light, simplify, trimFringe, shadeReference } from './pixels.js'
@@ -99,7 +101,7 @@ export function removeWhite(frame, n) {
   }
 }
 
-export function finishIcon(s, data, guide, styleColors, variant) {
+export function finishIcon(s, data, guide, styleColors, variant, details = {}) {
   const n = s.size,
     channels = n === 16 ? 3 : 4
   const scale = s.referenceMode === 'scale'
@@ -130,6 +132,13 @@ export function finishIcon(s, data, guide, styleColors, variant) {
     if (s.polish !== false) {
       simplify(frame, n)
       light(frame, n)
+      if (s.transparent && !guide?.mask) {
+        if (n === 32 && s.mascot !== false && mascotPrompt(s.prompt)) {
+          details.eyes = findEyes(frame)
+          finishFace(frame, s.prompt, details.eyes)
+        }
+        frameIcon(frame, n)
+      }
     }
   }
   if (!frame.some(Boolean))

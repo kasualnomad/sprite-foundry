@@ -106,21 +106,12 @@ export function light(frame, n) {
     const x = i % n,
       y = Math.floor(i / n)
     const read = (dx, dy) => (x + dx < 0 || x + dx >= n ? null : source[(y + dy) * n + x + dx])
-    const shade = (dx, dy) => mapped.get(read(dx, dy))?.l ?? 0
-    if (
-      read(0, 1) === c &&
-      (read(-1, 0) === c || read(1, 0) === c) &&
-      shade(0, -1) < l - 38 &&
-      shade(-1, -1) < l - 38
-    )
-      frame[i] = high
-    else if (
-      read(0, -1) === c &&
-      (read(-1, 0) === c || read(1, 0) === c) &&
-      shade(0, 1) < l - 38 &&
-      shade(1, 1) < l - 38
-    )
-      frame[i] = shadow
+    const rim = (side) => [read(side, 0), read(0, side), read(side, side)]
+    const dark = (side) => side.filter((v) => (mapped.get(v)?.l ?? 0) < l - 38).length
+    const top = rim(-1),
+      bottom = rim(1)
+    if (dark(top) >= 2 && !dark(bottom) && bottom.includes(c)) frame[i] = high
+    else if (dark(bottom) >= 2 && !dark(top) && top.includes(c)) frame[i] = shadow
   })
 }
 

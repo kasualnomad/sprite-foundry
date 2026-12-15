@@ -141,7 +141,8 @@ function restore(a, b) {
 }
 $('undo').onclick = () => restore(history, future)
 $('redo').onclick = () => restore(future, history)
-function use(a) {
+function use(a, keepVariants = false) {
+  if (!keepVariants) variants = []
   remember()
   asset = a
   row = 0
@@ -175,6 +176,8 @@ const refMode = () => (reference ? $('refMode').value : 'palette')
 const scaling = () => mode === 'Icon' && refMode() === 'scale'
 const matching = () => !!reference && (refMode() === 'palette' || $('match').checked)
 const useStyle = () => $('lock').checked && !matching() && !scaling()
+const shaded = () => resolution > 16 && $('polish').checked && $('transparent').checked
+const comparing = () => shaded() && !reference && $('compare').checked
 function settings() {
   for (const b of $('resolutions').children)
     b.classList.toggle('on', Number(b.dataset.n) === resolution)
@@ -197,6 +200,8 @@ function settings() {
   $('lockLabel').hidden = matching() || scaling()
   $('cutLabel').hidden = refMode() === 'silhouette' || scaling()
   $('polishLabel').hidden = resolution === 16 || scaling() || protect
+  $('mascotLabel').hidden = !shaded() || guided || scaling()
+  $('compareLabel').hidden = !shaded() || !!reference
   $('prompt').hidden = $('seedBox').hidden = scaling()
   $('modelHint').hidden = resolution === 16 || largeReady !== false || scaling()
   if (!request && mode === 'Icon')
@@ -204,7 +209,9 @@ function settings() {
       ? 'Pixel scaling · ' + resolution + ' × ' + resolution
       : resolution === 16
         ? 'Local AI · 4 variations · 16 × 16'
-        : 'Local AI · 1 sprite · ' + resolution + ' × ' + resolution
+        : comparing()
+          ? '4 ranked seeds · about 4× longer'
+          : 'Local AI · 1 sprite · ' + resolution + ' × ' + resolution
   $('styleBox').hidden = mode === 'Icon' && !useStyle()
   if (!request)
     $('generate').disabled =
@@ -222,7 +229,8 @@ for (const b of $('resolutions').children)
         })
         .catch((e) => toast(e.message))
   }
-$('refMode').onchange = $('match').onchange = settings
+for (const key of ['refMode', 'match', 'polish', 'transparent', 'compare'])
+  $(key).onchange = settings
 $('strength').oninput = () => {
   $('amount').value = $('strength').value + '%'
   settings()
@@ -345,7 +353,6 @@ function controls() {
     }
     b.append(s)
   }
-  $('variants').hidden = mode !== 'Icon'
 }
 $('roll').onclick = () => ($('seed').value = Math.floor(Math.random() * 1000000))
 $('lock').onchange = controls
@@ -369,6 +376,8 @@ $('generate').onclick = async () => {
         ? {
             size: resolution,
             polish: $('polish').checked,
+            compareSeeds: comparing(),
+            mascot: $('mascot').checked,
             reference,
             referenceMode: refMode(),
             strength: Number($('strength').value) / 100,
@@ -381,13 +390,16 @@ $('generate').onclick = async () => {
     variants = rest.length ? [a, ...rest] : []
     $('variants').replaceChildren()
     variants.forEach((v, i) => {
-      const b = button('variants', String(i + 1), () => {
-        use(structuredClone(v))
+      const label = v.size === 16 ? String(i + 1) : (i === 0 ? '★ ' : '') + v.seed
+      const b = button('variants', label, () => {
+        if (v.size > 16) $('compare').checked = false
+        use(structuredClone(v), true)
         toggle('variants', i)
       })
+      if (v.size !== 16) b.title = 'Rank ' + (i + 1) + ' · Seed ' + v.seed
       b.prepend(draw(v.tracks[0].frames[0], v.size))
     })
-    use(structuredClone(a))
+    use(structuredClone(a), true)
     toggle('variants', 0)
   } catch (e) {
     toast(request?.signal.aborted ? 'Generation cancelled' : e.message)
@@ -634,7 +646,27 @@ function refresh() {
   $('size').textContent = asset.size + ' × ' + asset.size + ' px'
   $('angles').hidden = !a
   $('previewBox').hidden = a
-  $('tracks').textContent = tiles ? 'Corner masks' : isClip() ? 'Animation' : 'Frame'
+  const selected = variants.findIndex(
+    (v) =>
+      v.kind === asset.kind &&
+      v.size === asset.size &&
+      v.prompt === asset.prompt &&
+      v.seed === asset.seed &&
+      v.variant === asset.variant,
+  )
+  $('variants').hidden = selected < 0
+  $('frames').hidden = $('number').hidden = selected >= 0
+  if (selected >= 0) toggle('variants', selected)
+  $('tracks').textContent =
+    selected >= 0
+      ? asset.size === 16
+        ? 'Variations'
+        : 'Ranked seeds'
+      : tiles
+        ? 'Corner masks'
+        : isClip()
+          ? 'Animation'
+          : 'Frame'
   $('compass').replaceChildren()
   if (a) {
     for (const d of ['NW', 'N', 'NE', 'W', '', 'E', 'SW', 'S', 'SE']) {
