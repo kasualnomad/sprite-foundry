@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprite Foundry · Pose study</title>
+<style>
+:root{color-scheme:dark;--bg:#111419;--fg:#f1f2ed;--line:#333941;--mint:#a9f4cc;--dim:#b3bbc4;--tile:#262c35;--warn:#ffd09c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1150px;margin:0 auto;padding:18px 26px 40px}
+header,.controls,.prompt,.row,.tools,.brand,.stats{display:flex;align-items:center;gap:12px}
+header,.controls,.prompt,.row,.stats{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.brand svg{color:var(--mint);width:27px}
+small,.count,.key{color:var(--dim);font:12px/1.6 Consolas,monospace;letter-spacing:.3px}
+h1{margin:22px 0 5px;font-size:clamp(24px,3vw,33px);font-weight:600;letter-spacing:-1px}
+h2{font-size:16px;font-weight:600;margin:0}
+p{margin:0;color:var(--dim)}
+button,a{font:inherit;color:inherit;text-decoration:none;border:1px solid transparent;border-radius:7px;cursor:pointer}
+button{padding:7px 14px;background:transparent;font-weight:500;font-size:14px;color:var(--dim)}
+button:hover,a:hover{background:var(--line);color:#fff}
+button[aria-pressed=true]{background:var(--mint);color:#132c21}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #f9d899;outline-offset:2px}
+nav{display:flex;gap:2px;background:#1d2127;border-radius:10px;padding:4px}
+.controls,.tools{flex-wrap:wrap}
+.controls{margin:24px 0 13px}
+.thumbs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}
+.thumbs button{display:grid;justify-items:center;gap:3px;background:var(--tile);padding:8px 0 7px;font-size:12px}
+.thumbs button[aria-pressed=true]{background:#264038;color:var(--mint);border-color:var(--mint)}
+img{display:block;image-rendering:pixelated}
+.thumbs img{width:min(100%,64px);aspect-ratio:1}
+.prompt{min-height:76px}
+.prompt strong{display:block;font-size:16px;font-weight:500}
+.step{border:1px solid var(--line);color:var(--fg);font-size:18px;background:#1d2127;padding:4px 13px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+article{background:#191d23;border:1px solid var(--line);border-radius:12px;padding:13px}
+article:last-child{border-color:#577e6c}
+article:last-child h2{color:var(--mint)}
+a{padding:4px 9px;font-size:12px;color:var(--dim);border:1px solid #404955}
+.canvas{margin:12px 0;background:var(--tile);border-radius:6px;display:grid;place-content:center;min-height:240px;padding:12px}
+.paper .canvas{background:#e3ded6}
+.canvas div{position:relative}
+.guides .canvas div:after{content:"";position:absolute;inset:6.25%;outline:1px dashed #f3c26c;pointer-events:none}
+.canvas img{width:224px}
+.stats{font-family:Consolas,monospace;font-size:13px;color:var(--dim);flex-wrap:wrap}
+.bad{color:var(--warn)}
+.options{display:flex;gap:16px;margin-top:14px;font-size:13px;flex-wrap:wrap;color:var(--dim)}
+input{accent-color:var(--mint);vertical-align:-2px}
+table{border-collapse:collapse;width:100%;margin:10px 0 15px;text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--line);padding:8px 5px}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--dim);font-weight:500}
+summary{cursor:pointer;font-weight:600;margin-top:20px}
+details p{font-size:13px}
+@media(max-width:940px){.canvas img{width:192px}.canvas{min-height:215px}.gallery{gap:7px;grid-template-columns:repeat(3,1fr)}article{padding:8px}.row{gap:4px}.thumbs{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:760px){main{padding:14px}.gallery{grid-template-columns:1fr}.canvas img{width:224px}.prompt{padding:12px 0}.controls{gap:12px}.tools{gap:6px}button{padding:6px 10px}header .key{display:none}.thumbs{gap:5px}.thumbs button{font-size:11px}.thumbs img{width:48px}.prompt strong{font-size:14px}.count{font-size:11px}.stats{justify-content:space-around}.thumbs button{padding:5px 0}}
+</style>
+<main>
+<header>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M2 6H7V2H17V6H22V18H18V22H6V18H2Z"/><path fill="#172420" d="M5 9H19V16H5Z"/><path fill="currentColor" d="M8 11H10V14H8ZM14 11H16V14H14Z"/></svg>Sprite Foundry</div>
+<span class="key">32 × 32 PX &nbsp; / &nbsp; 24 STEPS &nbsp; / &nbsp; LOCAL REVIEW</span>
+</header>
+<h1>Pose and framing study</h1>
+<p>Compare the same prompt and seed across models. Use the arrow keys to step through the sprites.</p>
+<div class="controls">
+<nav aria-label="Prompt set" id="groups"></nav>
+<div class="tools"><span class="key">STRENGTH</span><nav aria-label="Adapter strength" id="levels"></nav></div>
+</div>
+<section class="thumbs" aria-label="Choose a sprite" id="thumbs"></section>
+<section class="prompt" aria-live="polite">
+<div><span class="count" id="meta"></span><strong id="description"></strong></div>
+<div class="tools"><button class="step" id="prev" aria-label="Previous sprite">←</button><button class="step" id="next" aria-label="Next sprite">→</button></div></section>
+<section class="gallery" id="gallery"></section>
+<div class="options">
+<label><input id="guides" type="checkbox"> Show 2 px margin</label>
+<label><input id="paper" type="checkbox"> Light background</label>
+</div>
+<details open><summary>Framing across all 28 prompts</summary>
+<table><thead><tr><th>Model</th><th>Touches edge</th><th>2 px clear</th><th>Detached parts</th></tr></thead><tbody id="totals"></tbody></table>
+<p>Counts refer to finished sprites at native resolution. Margin is the smallest clear gap on any side. A detached part can be intentional. Check the image against its prompt before choosing a model.</p>
+</details>
+</main>
+<script id="results" type="application/json">__RESULTS__</script>
+<script>
+const data=JSON.parse(document.getElementById('results').textContent)
+const get=id=>document.getElementById(id)
+const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node}
+const sets={poses:'Poses',outfits:'Outfits',controls:'Controls'}
+let group='poses',level=25,index=0
+function select(parent,labels,current,change){
+  const focused=parent.contains(document.activeElement)
+  parent.replaceChildren()
+  for(const [key,title] of Object.entries(labels)){
+    const b=el('button',title)
+    b.setAttribute('aria-pressed',String(key===String(current)))
+    b.onclick=()=>{change(key);render()}
+    parent.append(b)
+    if(focused && key===String(current))b.focus()
+  }
+}
+function picture(name,i){
+  const img=el('img')
+  img.src='data:image/png;base64,'+data.images[name][i]
+  img.alt=name+' · '+data.labels[group][i-start()]
+  return img
+}
+function start(){let k=0;for(const [name,list] of Object.entries(data.cases)){if(group===name)return k;k+=list.length}}
+function render(){
+  select(get('groups'),sets,group,k=>{group=k;index=0})
+  select(get('levels'),{25:'25%',50:'50%',75:'75%',100:'100%'},level,k=>level=Number(k))
+  const models={'Base':'Base model'}
+  if(data.images['Prior 25%']){
+    models['Prior '+level+'%']='Prior · '+level+'%'
+    models['Pose '+level+'%']='New poses · '+level+'%'
+  }else models['LoRA '+level+'%']='Adapter · '+level+'%'
+  const names=Object.keys(models),offset=start(),i=offset+index
+  const [prompt,seed]=data.cases[group][index]
+  get('description').textContent=prompt
+  get('meta').textContent='SPRITE '+(index+1)+' / '+data.cases[group].length+'    ·    SEED '+seed
+  const thumbs=get('thumbs')
+  select(thumbs,data.labels[group],index,k=>index=Number(k))
+  Array.from(thumbs.children).forEach((b,j)=>b.prepend(picture(names.at(-1),j+offset)))
+  const gallery=get('gallery'),totals=get('totals')
+  gallery.replaceChildren();totals.replaceChildren()
+  for(const [key,title] of Object.entries(models)){
+    const card=el('article'),heading=el('div'),art=el('div'),wrap=el('div'),img=picture(key,i),save=el('a','PNG ↓')
+    heading.className='row';art.className='canvas'
+    save.href=img.src;save.download=group+'-'+seed+'-'+key.replace(' ','-').replace('%','')+'.png'
+    save.setAttribute('aria-label','Save native sprite from '+title)
+    heading.append(el('h2',title),save)
+    wrap.append(img);art.append(wrap)
+    const stats=el('div'),s=data.details[key][i],margin=el('span',s.margin+' px margin'),loose=el('span',s.detached+' detached px')
+    stats.className='stats'
+    if(s.margin<2)margin.className='bad'
+    if(s.detached)loose.className='bad'
+    stats.append(margin,loose)
+    card.append(heading,art,stats);gallery.append(card)
+    const row=el('tr'),a=data.counts.total[key]
+    for(const v of [title,a.edge,a.clear_two,a.disconnected])row.append(el('td',v))
+    totals.append(row)
+  }
+}
+function advance(delta){const n=data.cases[group].length;index=(index+delta+n)%n;render()}
+get('prev').onclick=()=>advance(-1)
+get('next').onclick=()=>advance(1)
+for(const k of ['guides','paper'])get(k).onchange=e=>document.body.classList.toggle(k,e.target.checked)
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();advance(e.key==='ArrowRight'?1:-1)}
+})
+render()
+</script>
+</html>

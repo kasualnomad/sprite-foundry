@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image
 from safetensors.numpy import load_file
 
+import poses
 from characters import ARCHIVE, COUNTS, OUTFITS, SHA, prepare
 from prepare import ROOT, digest
 
@@ -42,6 +43,12 @@ def audit(job):
         raise ValueError("Incorrect split or role counts")
     if pixels.dtype != np.uint8 or pixels.shape != (len(rows), 32, 32, 4):
         raise ValueError("Invalid input dimensions")
+    generated = any("pose" in row for row in rows)
+    if generated:
+        poses.audit_poses(rows, pixels)
+        source = read(job / "source.json")
+        if source["generator"] != "poses.py" or source["sha256"] != digest(Path(poses.__file__)):
+            raise ValueError("Mismatched pose generator")
     pairs, masks, prompts = {}, set(), set()
     for row, image in zip(rows, pixels):
         pair = row["pair"]
@@ -62,11 +69,12 @@ def audit(job):
         unique_masks=len(masks),
         unique_prompts=len(prompts),
         unique_outfits=len(pairs),
+        generated=generated,
         workload=digest(job / "workload.json"),
     )
 
 
-def inventory(job):
+def inventory(job, *, generated=False):
     """Restrict cleanup to regular files created inside this job's own cache."""
     cache = job / "cache"
     if (
@@ -78,12 +86,28 @@ def inventory(job):
         raise ValueError("Refusing unexpected cache location")
     entries = {}
     for name in FILES:
+        if generated and name == ARCHIVE:
+            continue
         path = cache / name
         if path.is_symlink() or not path.is_file() or path.resolve(strict=True) != path:
             raise ValueError("Unexpected cache file " + name)
         stat = path.stat()
         entries[name] = dict(size=stat.st_size, sha256=digest(path))
     return entries
+
+
+def preview_indices(rows):
+    """Return positions within the holdout, covering every pose once when available."""
+    if not rows or "pose" not in rows[0]:
+        return range(0, len(rows), 50)
+    return [
+        next(
+            i
+            for i, row in enumerate(rows)
+            if row["category"] == poses.ROLES[k // 2] and row["pose"] == pose
+        )
+        for k, pose in enumerate(poses.POSES)
+    ]
 
 
 def validate(job, workload):
@@ -131,7 +155,8 @@ def validate(job, workload):
         raise ValueError("Invalid adapter")
     prompts = read(job / "prompts.json")
     validation = [r for r in read(job / "workload.json") if r["split"] == "val"]
-    if prompts != [r["prompt"] for r in validation[::50]] or len(prompts) != 10:
+    expected = [validation[i]["prompt"] for i in preview_indices(validation)]
+    if prompts != expected or len(prompts) != 10:
         raise ValueError("Missing comparison prompts")
     with Image.open(job / "comparison.png") as sheet:
         sheet.load()
@@ -153,12 +178,14 @@ def validate(job, workload):
 
 def finish(job, original, workload, keep_cache=False):
     result = validate(job, workload)
-    if inventory(job) != original:
+    if inventory(job, generated=ARCHIVE not in original) != original:
         raise ValueError("Cache changed during training. Nothing removed.")
     record(job / "validation.json", result)
     removed = {}
     if not keep_cache:
         for name in FILES:
+            if name not in original:
+                continue
             (job / "cache" / name).unlink()
             removed[name] = original[name]["size"]
         # Leave any unrelated file (including files a user added) alone.
@@ -174,9 +201,9 @@ def fit(job, device, keep_cache=False):
     if job.parent != RUNS or job.resolve(strict=True) != job:
         raise ValueError("Expected a local run directory")
     checked = audit(job)
-    original = inventory(job)
+    original = inventory(job, generated=checked["generated"])
     if (
-        original[ARCHIVE]["sha256"] != SHA
+        (not checked["generated"] and original[ARCHIVE]["sha256"] != SHA)
         or original["captions.f32"]["size"] != checked["rows"] * 96 * 2049 * 4
         or read(job / "cache" / "captions.json")["sha256"] != checked["workload"]
     ):
@@ -191,14 +218,17 @@ def fit(job, device, keep_cache=False):
     finish(job, original, checked["workload"], keep_cache)
 
 
-def train(device, keep_cache=False):
+def train(device, keep_cache=False, varied=False):
     RUNS.mkdir(parents=True, exist_ok=True)
     job = Path(
         tempfile.mkdtemp(prefix=datetime.now().strftime("characters-%Y%m%d-%H%M%S-"), dir=RUNS)
     )
     print("Run directory", job, flush=True)
     (job / "cache").mkdir()
-    prepare(job)
+    if varied:
+        poses.prepare(job)
+    else:
+        prepare(job)
     subprocess.run(
         ["node", HERE / "encode.js", job], env={**os.environ, "FOUNDRY_DEVICE": "cpu"}, check=True
     )
@@ -209,10 +239,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--device", default="AMD Radeon RX 7900 XT")
     parser.add_argument("--keep-cache", action="store_true")
+    parser.add_argument(
+        "--poses",
+        action="store_true",
+        help="Use native multi-pose drawings with two clear pixels on every side",
+    )
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     options = parser.parse_args()
     if options.worker is None:
-        train(options.device, options.keep_cache)
+        train(options.device, options.keep_cache, options.poses)
     else:
         from bench import run
 

@@ -11,6 +11,7 @@ from safetensors.torch import load_file
 from bench import gpu, Workload, evaluate, report
 from network import SpriteTransformer
 from prepare import ROOT, SOURCES, digest
+from train import preview_indices
 
 
 @torch.no_grad()
@@ -38,8 +39,8 @@ def preview(directory):
     weights = ROOT / "base.safetensors"
     characters = info.get("dataset") == "characters"
     data = Workload(directory if characters else None)
-    stride = 50 if characters else 10
-    ids = data.splits["val"][::stride]
+    val = data.splits["val"]
+    ids = val[list(preview_indices([data.rows[i] for i in val]))] if characters else val[::10]
     if (
         info["workload"] != data.key
         or digest(checkpoint) != epoch["sha256"]

@@ -1,0 +1,120 @@
+{
+  "outfits": [
+    [
+      "pixel art RPG character, male elf wizard, green hood, black and red robe, holding fancy staff and green fire",
+      4511
+    ],
+    [
+      "pixel art RPG character, male elf wizard, green hood, black and gold robe, holding scepter and blue book",
+      4561
+    ],
+    [
+      "pixel art RPG character, female human knight, brown pigtails, green chainmail, holding shield",
+      4611
+    ],
+    [
+      "pixel art RPG character, male human knight, gold helmet, cloth and plate armor, holding plain staff and torch",
+      4661
+    ],
+    [
+      "pixel art RPG character, male vampire scout, brown hair, leather armor, holding quarterstaff and buckler",
+      4711
+    ],
+    [
+      "pixel art RPG character, male gnome scout, white hair, red leather armor, holding quarterstaff and buckler",
+      4761
+    ],
+    [
+      "pixel art RPG character, male human noble, white feather, red tunic",
+      4811
+    ],
+    [
+      "pixel art RPG character, female dwarf noble, gold crown, cyan robe, holding blue ring staff and cyan book",
+      4861
+    ],
+    [
+      "pixel art RPG character, female halfling healer, orange hood, white robe, holding wooden staff and white fire",
+      4911
+    ],
+    [
+      "pixel art RPG character, male deep elf healer, red hood, gray robe, holding lantern and blue book",
+      4961
+    ]
+  ],
+  "controls": [
+    [
+      "cute forest fox wearing a blue scarf",
+      317
+    ],
+    [
+      "pixel art RPG character, female elf wizard in a purple hat with a red book",
+      318
+    ],
+    [
+      "pixel art RPG character, male dwarf knight in green armor with a round shield",
+      319
+    ],
+    [
+      "pixel art RPG character, female human scout with a yellow hood and brown boots",
+      320
+    ],
+    [
+      "pixel art RPG character, male gnome healer in white with a green book",
+      321
+    ],
+    [
+      "a red haired traveler carrying a lantern, side view",
+      322
+    ],
+    [
+      "sleepy gray cat on a cushion",
+      323
+    ],
+    [
+      "a small terracotta pot of aloe vera",
+      324
+    ]
+  ],
+  "poses": [
+    [
+      "pixel art RPG character, elf scout in a green hood walking right, side view",
+      145
+    ],
+    [
+      "pixel art RPG character, dwarf knight in blue armor walking left, side view",
+      749
+    ],
+    [
+      "pixel art RPG character, purple wizard running right, side view",
+      1981
+    ],
+    [
+      "pixel art RPG character, red scout running left, side view",
+      309
+    ],
+    [
+      "pixel art RPG character, elf healer carrying a lantern, back view",
+      491
+    ],
+    [
+      "pixel art RPG character, knight in silver armor, back view",
+      1806
+    ],
+    [
+      "pixel art RPG character, waving noble in a gold crown",
+      753
+    ],
+    [
+      "pixel art RPG character, waving wizard in a blue hat",
+      991
+    ],
+    [
+      "pixel art RPG character, green scout crouching, side view facing right",
+      772
+    ],
+    [
+      "pixel art RPG character, red haired healer crouching, side view facing left",
+      183
+    ]
+  ]
+}

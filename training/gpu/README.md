@@ -1,5 +1,60 @@
 # Local DirectML training on Windows
 
+## Pose and framing experiment
+
+Both recipes start from the same frozen transformer, train for one pass on 5,000 sprites and hold out 500. Use the environment and base transformer in [preparation](#prepare-another-checkout). From the repository root, run the following in PowerShell.
+
+```powershell
+$python = '.\training\gpu.local\venv\Scripts\python.exe'
+& $python -B training/gpu/train.py --poses
+```
+
+The [drawing code](poses.py) draws each part at integer coordinates. It changes the face, body orientation, feet, hands and accessories for standing, waving, facing away, jumping, walking, running and crouching. The last three use mirrored left and right profiles. Each role has 100 training sprites and ten validation sprites per pose. A combination of role, headgear, coat color and scarf color belongs to one split. Captions and silhouettes must be unique. Figures that exceed a 28×28 area are rejected. The remaining drawings are centered inside 32×32 at native resolution. This recipe uses no external artwork.
+
+### Compare strengths
+
+For one validated run, use `compare.py` with `--strength` from zero to one. The adapter delta is multiplied once by that factor during inference. A value of 0.25 uses a quarter of the learned update. The checkpoint stays unchanged.
+
+```powershell
+$poses = 'training/gpu.local/runs/POSE_RUN'
+& $python -B training/gpu/compare.py $poses --strength 0.25 --seed 317 --prompt 'cute forest fox wearing a blue scarf'
+```
+
+For a matched review, point `$prior` to the previous front-facing run and replace the directory placeholders with paths printed by each command.
+
+```powershell
+$prior = 'training/gpu.local/runs/PRIOR_RUN'
+& $python -B training/gpu/sweep.py $prior
+$control = 'training/gpu.local/runs/PRIOR_REVIEW'
+& $python -B training/gpu/sweep.py $poses --control $control
+$review = 'training/gpu.local/runs/POSE_REVIEW'
+& $python -B training/gpu/review.py $review --previous $control
+```
+
+Open `review.html` locally to compare prompts, toggle a two-pixel guide and download native transparent PNGs. Each review also includes three labeled sheets and `scores.json`. For a single adapter omit `--control` and `--previous`. The [fixed cases](review.json) include ten earlier outfits, eight controls and ten pose requests. Each uses the same noise seed and 24 steps across strengths. With two adapters the review compares nine variants per prompt, sharing one base prediction.
+
+Metrics come from finished alpha masks, before enlargement. The smallest clear gap on any side measures framing. An edge touch means at least one opaque pixel on the outermost row or column. Detached pixels lie outside the largest eight-connected component. Some accessories are separate by design. Evaluate the intended pose, face and clothing against the prompt by eye. Changing artwork, margin and pose distribution together limits conclusions about any single cause. Validation errors are comparable only within one dataset.
+
+Run offline training checks with `& $python -B -m unittest discover -s training/gpu`.
+
+### Results on 28 prompts
+
+Each prompt used one fixed seed. The table counts sprites. Prior denotes the front-facing adapter. Pose denotes the new set of ten poses and directions.
+
+| Model | Touches edge | At least 2 px clear | Detached parts |
+| --- | ---: | ---: | ---: |
+| Base | 1 | 24 | 0 |
+| Prior 25% | 1 | 24 | 0 |
+| Prior 50% | 2 | 20 | 1 |
+| Prior 75% | 6 | 15 | 2 |
+| Prior 100% | 8 | 13 | 3 |
+| Pose 25% | 1 | 24 | 0 |
+| Pose 50% | 0 | 24 | 1 |
+| Pose 75% | 0 | 24 | 1 |
+| Pose 100% | 0 | 25 | 0 |
+
+The new adapter at full strength gave the clearest borders. At 25% it retained more of the original character and prop detail in my review. At 50% the elf wizard cleared the edge, but the running wizard had a disconnected patch. Both back-view prompts still produced front or three-quarter views, and some characters asked to move left faced right. Keep the adapter experimental. A useful next test would give the model a pose silhouette and evaluate direction across multiple seeds.
+
 ## Train 5000 characters
 
 Run this command in PowerShell from the repository root. For a fresh checkout, follow steps 1 and 2 in [preparation](#prepare-another-checkout) and install only the pinned base transformer from the table. The character run downloads its own CC0 artwork. It does not use the synthetic benchmark shards.
@@ -19,7 +74,7 @@ The sprites show one front-facing stance. Each of five roles contributes 1,000 t
 
 In the first full run, held-out prediction error fell from 0.278434 to 0.203566. Seven of ten adapted examples reached the edge of the canvas. All ten originals had a margin. A separate side-view prompt also produced a more frontal character with the adapter. The adapter remains experimental.
 
-### Validation and automatic cleanup
+## Validation and automatic cleanup
 
 A successful job saves the following files.
 
@@ -28,14 +83,14 @@ A successful job saves the following files.
 | `epoch-1.safetensors` | Adapter weights for the research transformer |
 | `run.json`, `replay.json`, `validation.json` | Timings, prediction error, fresh-process verification and hashes |
 | `comparison.png`, `prompts.json`, two RGBA files | Ten fixed-seed examples, two per role. Original above, adapter below |
-| `source.json`, `source-*.md`, `workload.json`, `inputs.json` | Source, artist credits, layer choices, splits, preparation hashes |
+| `source.json`, `source-*.md`, `workload.json`, `inputs.json` | Generator or source, artist credits when applicable, splits and input hashes |
 | `cleanup.json` | Files removed and bytes reclaimed, or a record of the opt-out |
 
 Cleanup requires a complete epoch, lower validation mean squared error than the base model, a repeat evaluation within 0.000001 on all 500 held-out examples, an intact checkpoint and ten nonempty comparison pairs. Improving this metric alone does not establish a visual improvement.
 
-After the training and preview processes exit, the launcher checks every cache file against the recorded input hashes. Only that run's verified archive, pixel array, caption features, caption metadata and reference prediction can be removed. The original installation, other runs and unrecognized files are outside cleanup. An interrupted training run or failed check leaves the inputs available for diagnosis.
+After the training and preview processes exit, the launcher checks every cache file against the recorded input hashes. Only that run's verified archive (if downloaded), pixel array, caption features, caption metadata and reference prediction can be removed. The original installation, other runs and unrecognized files are outside cleanup. An interrupted training run or failed check leaves the inputs available for diagnosis.
 
-Rebuild the finished comparison after cleanup with `node training/gpu/preview.js training/gpu.local/runs/RUN` using the saved RGBA files. Rerunning training creates a fresh folder and regenerates the data from the pinned archive. Run `& $python -B training/gpu/test_train.py` for offline cleanup and split tests.
+Rebuild the finished comparison after cleanup with `node training/gpu/preview.js training/gpu.local/runs/RUN` using the saved RGBA files. Rerunning training creates a fresh folder and regenerates the data from the drawing code or pinned archive. Run `& $python -B training/gpu/test_train.py` for offline cleanup and split tests.
 
 ### Review fresh prompts after cleanup
 
