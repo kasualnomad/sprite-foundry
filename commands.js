@@ -1,3 +1,5 @@
+import { inventory } from './items.js'
+import { pigments } from './web/items.js'
 import { history, changes } from './revisions.js'
 import { godotFiles } from './godot.js'
 import { portableFiles, writeBundle } from './portable.js'
@@ -57,6 +59,22 @@ tool(
       )
     }
     return result
+  },
+)
+tool(
+  'make_item_set',
+  'Create eight hand-designed 32 px inventory icons with a shared color theme. Saves each in the library. Writes an atlas, separate PNGs and editable sources. No model required.',
+  { theme: z.enum(Object.keys(pigments)).default('Tidepool') },
+  async ({ theme }, via) => {
+    const { sprites, files } = inventory(theme)
+    const versions = []
+    for (const a of sprites)
+      versions.push(await save(a, root, { via, note: 'Item kit · ' + theme }))
+    const { folder } = await writeBundle(join(root, 'exports', randomUUID()), files)
+    return [
+      text({ folder, theme, versions }),
+      { type: 'image', mimeType: 'image/png', data: files['items.png'].toString('base64') },
+    ]
   },
 )
 tool('list_sprites', 'List saved local versions, newest first.', {}, async () => [

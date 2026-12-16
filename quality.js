@@ -90,17 +90,38 @@ export function assess(frame, n, details = {}) {
   }
   const detached = levels.length - largest
   const extent = (Math.max(right - left, bottom - top) + 1) / n
+  // Repeated light/dark reversals in a 2x2 patch often mean noisy glass,
+  // broken lines or a stray fringe. Exclude transparency and simple gradients.
+  let crossings = 0
+  const lum = frame.map(value)
+  for (let i = 0; i < frame.length - n; i++) {
+    if (i % n === n - 1 || !frame[i] || !frame[i + 1] || !frame[i + n] || !frame[i + n + 1])
+      continue
+    const a = lum[i],
+      b = lum[i + 1],
+      c = lum[i + n],
+      d = lum[i + n + 1]
+    if (Math.min(a, d) - Math.max(b, c) > 36 || Math.min(b, c) - Math.max(a, d) > 36) crossings++
+  }
   const { eyes } = details
-  const faceCost = eyes === undefined ? 0 : eyes ? eyes.error / 6 : 14
+  const faceCost =
+    eyes === undefined ? 0 : eyes ? eyes.error / 6 + Math.max(0, 76 - (eyes.score ?? 76)) / 3 : 14
   // A broad, perfectly flat base can be the cropped edge of a partial sprite.
   const base = frame.slice(bottom * n, (bottom + 1) * n).filter(Boolean).length
+  // A flat patch wins on noise alone. Give some weight to distinct ramps,
+  // excluding flecks that cover less than 1.4% of the silhouette.
+  const area = new Map()
+  for (const c of frame) if (c) area.set(c, (area.get(c) ?? 0) + 1)
+  const tones = [...area.values()].filter((n) => n >= levels.length * 0.014).length
   const penalty =
     faceCost +
+    Math.min(12, crossings * 0.39) +
+    Math.max(0, 12 - tones) * 0.95 +
     Math.max(0, base / n - 0.45) * 26 +
     Math.min(20, touching) * 2 +
     Math.min(30, detached * 2) +
     Math.max(0, 125 - span) / 4 +
     Math.max(0, 0.74 - extent) * 80 +
     (singles / levels.length) * 90
-  return { touching, detached, singles, span: Math.round(span), penalty }
+  return { touching, detached, singles, crossings, span: Math.round(span), penalty }
 }

@@ -66,20 +66,26 @@ Extract the desktop ZIP and keep the folder together. Open **Sprite Foundry.exe*
 | What you need | Where to start |
 | --- | --- |
 | A playable character | [Rig and keyframes](docs/guide.md#animate-a-character) for a hooded traveler, including walk, idle, run and jump |
-| Props and inventory icons | [Generate and compare](docs/guide.md#compare-sprite-drafts) 16, 32 or 64 px stills or [reuse a reference](docs/guide.md#use-a-reference-image) |
+| Props and inventory icons | [Start from the item kit](#inventory-kit) or [generate and compare](docs/guide.md#compare-sprite-drafts) 16, 32 or 64 px stills or [reuse a reference](docs/guide.md#use-a-reference-image) |
 | Connected terrain | [16 corner transitions](docs/tiles.png) for two materials |
 | Your own design | Import a square PNG, horizontal animation strip or exported source. [Check formats](docs/guide.md#make-an-asset) |
 
 Everything runs locally. Drawing, the character rig, terrain, scaling and exports work offline with no model downloads. For text-to-image icons, **Setup** installs optional weights once (246 MB for 16 px or 1.08 GB for 32/64 px). Sprite Foundry requires no account, hosted backend or API key. External AI assistants may have their own costs and data policies.
 
+## Inventory kit
+
+[Download the inventory kit](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Items.zip) or choose **Item kit** in the editor. The kit includes eight [32×32 icons drawn in code](web/items.js), each available in five color themes. The preview mixes themes and shows each design at 5×. The kit works offline without a model.
+
+![Elixir, crystal, tome, key, lantern, chest, scroll and ring in Tidepool, Ember, Thistle, Fern and Glacier](docs/items.png)
+
+Each theme includes eight transparent PNGs, a 128×64 atlas, frame coordinates and editable JSON. Use a single PNG in a game UI or [load a set from the CLI or MCP](docs/guide.md#inventory-kit).
+
 ## Inside the editor
 
 - **Animation.** The character rig samples keyframes for arms, stride, lift and other pose controls, then draws each facing to a pixel grid. Artists can edit individual frames or replace a palette color across every clip. The rig is designed for the included traveler. Imported strips and prompt-generated icons have no automatic skeleton. [Motion controls](docs/guide.md#animate-a-character)
-- **Local generation.** Optional ONNX models generate 16×16, 32×32 and 64×64 stills. The comparison mode scores four consecutive seeds for silhouette, contrast and stray colors. Shaded 64 px transparent cutouts start from the 32 px design. Reference modes preserve colors or constrain the outline. [Inspect all 48 candidates](docs/candidates.png) or [try reference modes](docs/guide.md#use-a-reference-image).
+- **Local generation.** Optional ONNX models generate 16×16, 32×32 and 64×64 stills. The comparison mode scores four consecutive seeds for silhouette, contrast and stray colors. Shaded 64 px transparent cutouts start from the 32 px design. Reference modes preserve colors or constrain the outline. [Compare 96 generated drafts across 24 prompts](docs/guide.md#compare-sprite-drafts) or [try reference modes](docs/guide.md#use-a-reference-image).
 - **Terrain.** A four-bit corner mask chooses one of sixteen 16×16 tiles. Adjacent cells sharing corner values share boundary pixels. [Tile example](docs/tiles.png)
 - **Storage.** Saved versions contain the sheet, metadata and editable source. Each handoff records a parent ID and note. The CLI and MCP use [the same command implementations](commands.js). The atlas writer is [plain JavaScript](portable.js).
-
-![Twelve local drafts from the seed comparison example](docs/gallery.png)
 
 ## Work with an AI assistant
 
@@ -130,7 +136,7 @@ node cli.js tools
 node cli.js tools edit_sprite
 ```
 
-Use the returned `id` in place of `ID` in `node cli.js export ID ./coin --frames`. Use `--portable` for just the atlas package, `--godot` for a scene, or omit the flag for the raw sheet. Tools accept JSON by file or stdin and return JSON on stdout. [See all 13 tools](docs/guide.md#headless-workflows)
+Use the returned `id` in place of `ID` in `node cli.js export ID ./coin --frames`. Use `--portable` for just the atlas package, `--godot` for a scene, or omit the flag for the raw sheet. Tools accept JSON by file or stdin and return JSON on stdout. [See all 14 tools](docs/guide.md#headless-workflows)
 
 For an AI assistant, try this request.
 

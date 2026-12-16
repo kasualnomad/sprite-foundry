@@ -11,25 +11,42 @@ The desktop app and its command use `~/.sprite-foundry/library` and `~/.sprite-f
 ## Make an asset
 
 * **Character** makes a hooded traveler with three headwear shapes and five color styles. Choose a preset, then Generate. Try the direction buttons, Walk or Idle, and the speed slider. The seed changes small details. The actor uses a hand-built pixel rig. Each 32×32 pose has a fixed ground anchor. Edit a frame to change that pose only.
+* **Item kit** opens [eight editable inventory designs](#inventory-kit) in five themes. It works without any model downloads.
 * **AI icon** runs a local model. Try a short English prompt like “brass lantern with cyan glass”. Choose 16×16 for four quick variations, or 32×32 or 64×64 for a single sprite or a ranked set. Use the dice to try another seed. [Icon preview](icons.png)
 * **Tiles** generates one procedural 16×16 two-material transition set. Check the composed map on the right. Manual edits to an edge can break a seam. [Tile preview](tiles.png)
 * **Import** opens an exported source.json, a square PNG up to 128×128, or a single horizontal strip of up to 32 square frames. Alpha becomes transparent below 128 and opaque otherwise. The swatch list shows the first 256 colors. Use Reduce colors to share one palette across a whole clip.
 
 Use B for pencil, E for eraser, F for connected fill, I or right-click for sampling, G for grid and Space for playback. Ctrl+Z and Ctrl+Y undo and redo pixel changes. Select a swatch, change its color using the picker or hex field, then press Replace to change every matching pixel in every frame.
 
+## Inventory kit
+
+Choose **Item kit**, select Tidepool, Ember, Thistle, Fern or Glacier and click a sprite to edit it. **Download set** exports all eight original drawings in the selected theme. For all five themes, [download the complete kit](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Items.zip). These assets use the project's [MIT license](../LICENSE).
+
+Run `node cli.js make_item_set` for Tidepool or call the MCP tool `make_item_set` with `{"theme":"Ember"}`. The command saves eight versions in your library and returns their IDs and an export folder. Use an ID with `view_sprite` or `edit_sprite`.
+
+* Use any transparent 32×32 PNG from `sprites/` directly in a game.
+* For a texture atlas, load `items.png` and read the `frames` array in `items.json`. The four columns and two rows have no padding. Each frame uses top-left pixel coordinates and a center pivot of (16, 16).
+* Import a file from `editable/` into the editor to change pixels or recolor a single item. Save and export your edits separately. The kit always starts from the original drawings.
+
 ## Compare sprite drafts
 
 ![Twelve automatically selected sprites, including a fox, a dragon, a kitten, a knight, a potion, a lantern, a mushroom and a chest](gallery.png)
 
-Each sprite is the first result from **Compare 4 seeds** at 32×32, enlarged 5×. Each prompt used seeds 317 through 320. [Inspect all 48 drafts](candidates.png) in ranked order or run `node tests/gallery.js` to rebuild both sheets with the optional model installed.
+These are the first-ranked results from **Compare 4 seeds** at 32×32, displayed at 4×. The first twelve prompts use seeds 317–320. [See all 48 drafts](candidates.png), ordered left to right by rank.
 
-1. In **AI icon**, choose 32×32 or 64×64. Leave **Pixel shading** and **Remove background** on and clear any reference.
+![Second set of automatically selected sprites including a raccoon, mouse, turtle, bat, bee, slime, bucket, pickaxe, bell, boots, pear and crystal](field.png)
+
+The second twelve prompts use seeds 2189–2192. [See all 48 drafts](field-candidates.png). Inspect the bucket row, for example. The prompt asks for water, but the top pick looks empty. A clean outline can score well even when a detail is missing.
+
+[Read the prompts and settings](../tests/gallery.js). With the large model installed, run `node tests/gallery.js` for the first set and `node tests/gallery.js --extra` for the second. Each command writes a sheet of first picks and a sheet of every candidate, including the misses. Inference can vary across devices.
+
+1. In **AI icon**, choose 32×32 or 64×64. With the large model installed at launch, the editor starts at 32×32 with comparison enabled. Leave **Pixel shading** and **Remove background** on and clear any reference.
 2. Turn on **Compare 4 seeds**. Generate runs four consecutive seeds locally and takes about four times as long. The star marks the first choice. Pick any thumbnail under the canvas to load that sprite and its seed.
 3. To reproduce a single result, leave comparison off and use the selected seed with the same prompt and settings. To repeat a comparison, enter the original starting seed. Both sizes rank the same 32×32 drafts before the larger model adds shading.
 
-The ranking favors intact silhouettes, clear contrast, connected shapes and fewer isolated colors. For common animal prompts it also checks paired features. It cannot tell whether a sprite follows every word in the prompt. Check anatomy, accessories and colors before shipping.
+The ranking favors intact silhouettes, clear contrast, connected shapes and fewer isolated colors. It penalizes abrupt checkerboard patterns and gives some weight to colors covering at least 1.4% of the sprite to help retain shading. For common animal prompts it also checks paired features. It cannot tell whether a sprite follows every word in the prompt. Check anatomy, accessories and colors before shipping.
 
-**Refine animal faces** looks for a pair of eyes on a front-facing animal. It can add catchlights and center the nose on a light muzzle. It skips uncertain pairs and leaves expression or color requests such as “sleeping kitten” and “green eyes” alone. Turn it off for the original face. The pass only runs on fresh cutouts or palette-guided drafts.
+**Refine animal faces** looks for a pair of eyes on a front-facing animal. It sizes pupils to the detected features and can add catchlights or center a nose on a light muzzle. For requested blue, green or yellow eyes it checks for matching color on both sides. It skips uncertain pairs and prompts such as “sleeping kitten”. Turn it off to skip this step. The pass only runs on fresh cutouts or palette-guided drafts.
 
 ## Use a reference image
 
@@ -49,7 +66,7 @@ To enlarge an existing sprite, select **AI icon → 64 × 64 → PNG** and open 
 
 **Variation** defaults to 30%. Through 50%, Remix and Silhouette transfer color and shading to the reference while protecting small details. Above 50%, the model can redraw the interior and change facial features. **Keep reference colors** limits the result to the sampled palette (up to 256 colors). This can make subtle changes hard to see. Use Replace for an exact color change.
 
-**Pixel shading** groups similar colors, cools dark tones and adds stepped lighting to new 32×32 and 64×64 sprites. For transparent 64×64 generation without a shape reference, it starts with a 32×32 pose and uses the 64×64 model for shading. Turn it off for a direct sample at the selected resolution.
+**Pixel shading** groups similar colors, cools dark tones and adds stepped lighting to new 32×32 and 64×64 sprites. On a fresh transparent 32×32 draft it first groups the base colors into up to 16 swatches. It merges weakly contrasting flecks with nearby color clusters. Face and outline details can add swatches afterward. For transparent 64×64 generation without a shape reference, it starts with a 32×32 pose and uses the 64×64 model for shading. Turn it off for a direct sample at the selected resolution.
 
 The 32×32 model predicts transparency. Direct 64×64 samples use a white backdrop when **Remove background** is on. Check pale subjects against a contrasting background. At 16×16 the editor removes the dominant border color. Icons are still images. Motion studio uses the separate Character rig.
 
@@ -90,6 +107,7 @@ The CLI and MCP server work without the editor running. Use `node cli.js` from t
 | Tool | Use |
 | --- | --- |
 | `draw_sprite` | Paint square grids with named swatches. Use a dot for transparency. [Coin example](../examples/coin.json) |
+| `make_item_set` | Save [eight inventory icons](#inventory-kit) and export an atlas, PNGs and editable sources. |
 | `make_sprite` | Create an Actor, Tiles or an Icon. Only prompt generation requires model weights. |
 | `list_sprites` | Find local versions, newest first. |
 | `view_sprite` | Inspect tracks, palette and clips. Set `pixels` to true to read a frame as rows of hex values and nulls. |
@@ -241,6 +259,7 @@ Example arguments for `create_animation` follow. Substitute the ID returned by `
 
 - Install Node.js 24+ and run `npm ci --ignore-scripts`. Use `npm run dev` for a local editor at http://127.0.0.1:4317/.
 - On Windows x64 or an Apple Silicon Mac, run `npm run desktop:build` and `node scripts/smoke-desktop.js` to build and check the local app in `dist/`. The GitHub Actions workflow also produces both ZIP files.
+- Run `node scripts/package-items.js` to build the inventory ZIP in `dist/release/` and its preview in `docs/items.png`.
 - Run `node scripts/package-starter.js` to build the offline player and cross-engine examples in `dist/starter/` and `dist/release/`.
 - Run `node scripts/package-example.js` to package the sample in `dist/release/`. [Run the Godot check](../examples/godot/README.md#check-from-a-terminal) to verify the controller.
 

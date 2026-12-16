@@ -23,6 +23,13 @@ test('headless drawing, imports, handoffs, history and game exports', async () =
   const call = (name, data) => run([name, '-'], data)
   try {
     assert.deepEqual(run(['doctor']).installed, { small: false, large: false })
+    const kit = call('make_item_set', { theme: 'Ember' })
+    assert.equal(kit.versions.length, 8)
+    assert.equal(
+      JSON.parse(await readFile(join(kit.folder, 'items.json'), 'utf8')).frames.length,
+      8,
+    )
+    assert.equal(kit.versions[0].name, 'Ember Elixir')
     const a = call('draw_sprite', {
       name: 'Spark',
       palette: { A: '#ff0044' },

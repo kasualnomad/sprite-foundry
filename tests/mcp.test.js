@@ -53,6 +53,10 @@ test('MCP client creates, edits, inspects and lists isolated versions', async ()
     })
     assert.ok(duplicate.isError)
     assert.equal((await call('list_sprites')).length, 4)
+    const kit = await call('make_item_set', { theme: 'Fern' })
+    assert.equal(kit.versions.length, 8)
+    assert.equal(kit.versions[0].name, 'Fern Elixir')
+    assert.equal((await call('list_sprites')).length, 12)
     const scaled = await call('make_sprite', {
       kind: 'Icon',
       size: 64,

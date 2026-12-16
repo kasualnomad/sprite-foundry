@@ -1,3 +1,4 @@
+import { itemNames, itemSprite, pigments } from './items.js'
 import { libraryUI } from './library.js'
 import { actor, terrain, styles, palette, colors, reduceColors, fill, hex } from './art.js'
 import { timing, offsetY, advance, installClip } from './motion.js'
@@ -37,7 +38,9 @@ async function api(path, data) {
       : {},
   )
   if (!res.ok) throw Error((await res.json()).error || 'Request failed')
-  return ['pack', 'portable', 'frames', 'strip', 'godot'].includes(path) ? res.blob() : res.json()
+  return ['pack', 'portable', 'frames', 'strip', 'godot', 'items'].includes(path)
+    ? res.blob()
+    : res.json()
 }
 function draw(frame, n, canvas = document.createElement('canvas')) {
   canvas.width = canvas.height = n
@@ -763,6 +766,10 @@ $('save').onclick = async () => {
   }
 }
 function modelsChanged(status) {
+  if (largeReady !== true && status.large && !reference && mode !== 'Icon') {
+    resolution = 32
+    $('compare').checked = true
+  }
   smallReady = status.small
   largeReady = status.large
   settings()
@@ -810,10 +817,63 @@ $('file').onchange = async () => {
     toast(e.message)
   }
 }
-function download(blob, ext) {
+$('items').onclick = () => {
+  modal('Inventory kit', 'wideModal')
+  const hint = document.createElement('p')
+  hint.textContent =
+    'Eight hand-designed 32 × 32 icons. Choose a theme, then open an item to edit it or download the whole set. No model needed.'
+  const themes = document.createElement('div')
+  themes.className = 'itemThemes'
+  const grid = document.createElement('div')
+  grid.className = 'itemGrid'
+  $('body').append(hint, themes, grid)
+  let theme = style
+  function paint() {
+    for (const el of themes.children) {
+      const active = theme === el.textContent
+      el.classList.toggle('on', active)
+      el.setAttribute('aria-pressed', String(active))
+    }
+    grid.replaceChildren()
+    for (const item of itemNames) {
+      const a = itemSprite(item, theme)
+      const btn = document.createElement('button')
+      btn.textContent = item
+      btn.prepend(draw(a.tracks[0].frames[0], 32))
+      btn.onclick = () => {
+        $('dialog').close()
+        reference = null
+        use(a)
+        $('prompt').value = a.name
+      }
+      grid.append(btn)
+    }
+  }
+  for (const key of Object.keys(pigments)) {
+    const btn = document.createElement('button')
+    btn.textContent = key
+    btn.onclick = () => {
+      theme = key
+      paint()
+    }
+    themes.append(btn)
+  }
+  paint()
+  const save = button('body', 'Download set · PNG + JSON', async () => {
+    const selected = theme
+    try {
+      download(await api('items', { theme: selected }), '.zip', selected + '-items')
+    } catch (e) {
+      toast(e.message)
+    }
+  })
+  save.className = 'primary kitSave'
+  icon(save, 'download')
+}
+function download(blob, ext, name = asset.name) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = asset.name.replace(/[^\p{L}0-9_-]+/gu, '-') + ext
+  a.download = name.replace(/[^\p{L}0-9_-]+/gu, '-') + ext
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 }

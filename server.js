@@ -1,5 +1,6 @@
 import http from 'node:http'
 import { connection } from './paths.js'
+import { inventory } from './items.js'
 import { install, modelStatus } from './models/manage.js'
 import { godotZip } from './godot.js'
 import { portableZip } from './portable.js'
@@ -16,6 +17,7 @@ let port = Number(process.env.FOUNDRY_PORT || 4317),
 const staticFiles = {
   '/': 'web/index.html',
   '/app.js': 'web/app.js',
+  '/items.js': 'web/items.js',
   '/library.js': 'web/library.js',
   '/connection.js': 'web/connection.js',
   '/composer.js': 'web/composer.js',
@@ -121,6 +123,8 @@ const server = http.createServer(async (req, res) => {
       if (path === '/changes') return send(await changes(data.before, data.after))
       if (path === '/portable' || path === '/frames')
         return send(portableZip(schema.parse(data), path === '/frames'), 'application/zip')
+      if (path === '/items')
+        return send(Buffer.from(zipSync(inventory(data.theme).files)), 'application/zip')
       if (path === '/godot') return send(godotZip(schema.parse(data)), 'application/zip')
       if (path === '/install') return send(await install(data.key))
       if (path === '/strip') {

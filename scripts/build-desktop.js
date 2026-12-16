@@ -22,6 +22,7 @@ const inputs = [
   'diffusion.js',
   'godot.js',
   'highres.js',
+  'items.js',
   'mascot.js',
   'mcp.js',
   'paths.js',

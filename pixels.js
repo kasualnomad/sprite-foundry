@@ -88,7 +88,7 @@ export function light(frame, n) {
     const l = (r * 2 + g * 3 + b) / 6
     const cold = Math.max(0, 1 - l / 150)
     const mid = Math.sin((l * Math.PI) / 255)
-    const base = [r * 1.13 + 7 * mid, g * 1.09 - 10 * mid, b + 22 * cold + 4 * mid]
+    const base = [r * 1.055 + 6 * mid, g * 1.025 - 6 * mid, b * 0.98 + 20 * cold + 4 * mid]
     const high = base.map((v, i) => v + [35, 43, 34][i])
     const shadow = base.map((v, i) => v * [0.86, 0.72, 0.91][i] + [0, 0, 12][i])
     mapped.set(c, {
@@ -113,6 +113,39 @@ export function light(frame, n) {
     if (dark(top) >= 2 && !dark(bottom) && bottom.includes(c)) frame[i] = high
     else if (dark(bottom) >= 2 && !dark(top) && top.includes(c)) frame[i] = shadow
   })
+}
+
+// Collapse near-duplicate shades before the final palette cap. A shared edge
+// between two large color masses matters more than a lonely transition pixel.
+// Keep high-contrast details (eyes, rim lights) and never change the alpha mask.
+export function clusterInk(frame, n) {
+  const original = frame.slice()
+  const budget = n === 32 ? 16 : 21
+  reduceColors({ tracks: [{ frames: [frame] }] }, budget)
+  const swatches = new Map([...new Set(frame.filter(Boolean))].map((c) => [c, rgb(c)]))
+  for (let pass = 0; pass < 2; pass++) {
+    const prev = frame.slice()
+    prev.forEach((c, i) => {
+      if (!c) return
+      const around = neighbors(prev, n, i)
+      const inside = around.filter((u) => u === c).length
+      if (inside >= 3 || around.length < 4) return
+      const source = rgb(original[i])
+      let best = distance(source, swatches.get(c)) - inside * 440
+      for (const other of new Set(around)) {
+        if (other === c) continue
+        const votes = around.filter((u) => u === other).length
+        if (votes <= inside || votes < 2) continue
+        const err = distance(source, swatches.get(other))
+        if (err > (inside ? 34 : 56) ** 2) continue
+        const cost = err - votes * 410
+        if (cost < best) {
+          frame[i] = other
+          best = cost
+        }
+      }
+    })
+  }
 }
 
 // Only turn corners where two adjacent pixels agree, and neither opposite

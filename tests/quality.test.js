@@ -3,6 +3,33 @@ import assert from 'node:assert/strict'
 import { assess, frameIcon } from '../quality.js'
 import { finishFace, findEyes } from '../mascot.js'
 import { generate } from '../assets.js'
+import { clusterInk } from '../pixels.js'
+
+test('color clustering removes weak flecks but keeps highlights and the alpha mask', () => {
+  const f = pair()
+  f[8 * 32 + 12] = '#fcb04b'
+  f[8 * 32 + 15] = '#fffdf9'
+  const mask = f.map(Boolean)
+  clusterInk(f, 32)
+  assert.deepEqual(f.map(Boolean), mask)
+  assert.equal(f[8 * 32 + 12], f[8 * 32 + 11])
+  assert.equal(f[8 * 32 + 15], '#fffdf9')
+})
+
+test('small pupils stay small and visible iris pairs retain requested color', () => {
+  const f = pair()
+  for (const x of [12, 20])
+    for (let i = -1; i <= 1; i++) {
+      f[12 * 32 + x + i] = '#ffb550'
+      f[(13 + i) * 32 + x - 1] = '#ffb550'
+    }
+  assert.ok(finishFace(f, 'front view of a fox'))
+  assert.equal(f.filter((c) => c && c !== '#ffb550').length, 8)
+  const green = pair()
+  for (const x of [12, 20]) green[13 * 32 + x] = '#53e851'
+  assert.ok(finishFace(green, 'kitten with green eyes'))
+  for (const x of [12, 20]) assert.equal(green[14 * 32 + x], '#53e851')
+})
 
 function pair() {
   const f = Array(1024).fill(null)

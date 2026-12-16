@@ -1,8 +1,8 @@
-import { finishFace, findEyes, mascotPrompt } from './mascot.js'
+import { finishFace, detectPair, mascotPrompt } from './mascot.js'
 import { frameIcon } from './quality.js'
 import { z } from 'zod'
 import { hex, rgb, recolor, reduceColors, cutout } from './web/art.js'
-import { doublePixels, light, simplify, trimFringe, shadeReference } from './pixels.js'
+import { clusterInk, doublePixels, light, simplify, trimFringe, shadeReference } from './pixels.js'
 
 const reference = z
   .object({
@@ -133,10 +133,10 @@ export function finishIcon(s, data, guide, styleColors, variant, details = {}) {
       simplify(frame, n)
       light(frame, n)
       if (s.transparent && !guide?.mask) {
-        if (n === 32 && s.mascot !== false && mascotPrompt(s.prompt)) {
-          details.eyes = findEyes(frame)
-          finishFace(frame, s.prompt, details.eyes)
-        }
+        if (n === 32 && s.mascot !== false && mascotPrompt(s.prompt))
+          details.eyes = detectPair(frame, s.prompt)
+        clusterInk(frame, n)
+        if (details.eyes) finishFace(frame, s.prompt, details.eyes)
         frameIcon(frame, n)
       }
     }

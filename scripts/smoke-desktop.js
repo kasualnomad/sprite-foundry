@@ -49,7 +49,12 @@ try {
     arguments: { id: imported.id },
   })
   assert.equal(JSON.parse(portable.content[0].text).frameCount, 240)
-  console.log('Packaged desktop, native runtime, CLI, portable atlas, Godot and MCP passed.')
+  const items = await client.callTool({ name: 'make_item_set', arguments: {} })
+  assert.ok(!items.isError && items.content[1].type === 'image')
+  const kit = JSON.parse(items.content[0].text)
+  assert.equal(kit.versions.length, 8)
+  assert.ok(existsSync(join(kit.folder, 'items.png')))
+  console.log('Packaged desktop, native runtime, CLI, atlas, item kit, Godot and MCP passed.')
 } finally {
   await client.close()
   rmSync(base, { recursive: true, force: true })

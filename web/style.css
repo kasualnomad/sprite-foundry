@@ -945,6 +945,49 @@ article {
 #modelHint code {
   color: var(--gold);
 }
+#items {
+  font-size: 12px;
+  padding: 5px 9px;
+  color: var(--gold);
+}
+.itemThemes,
+.itemGrid {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.itemThemes {
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+}
+.itemGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#body .itemGrid button,
+#body .itemThemes button,
+#body button.kitSave {
+  margin: 0;
+  padding: 10px 4px;
+  justify-content: center;
+  text-align: center;
+}
+#body .itemGrid button {
+  flex-direction: column;
+  font-size: 12px;
+  background: var(--base);
+}
+#body .itemGrid button:hover {
+  border-color: var(--gold);
+}
+.itemGrid canvas {
+  width: min(96px, 100%);
+  height: auto;
+  image-rendering: pixelated;
+}
+@media (max-width: 540px) {
+  .itemGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 dialog.exportPanel {
   width: 490px;
   max-height: 92vh;
