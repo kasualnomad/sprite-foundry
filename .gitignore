@@ -9,3 +9,5 @@ models/*.onnx
 *.local
 .DS_Store
 Thumbs.db
+**/.godot/
+examples/godot/hero/*.png.import

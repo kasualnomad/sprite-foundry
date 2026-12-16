@@ -1,0 +1,98 @@
+{
+  "name": "Sun coin",
+  "note": "Looping pickup for a platformer.",
+  "fps": 10,
+  "palette": {
+    "k": "#2d1935",
+    "d": "#9c4234",
+    "a": "#e27f28",
+    "g": "#ffca46",
+    "w": "#fff8c4"
+  },
+  "frames": [
+    [
+      "....kkkk....",
+      "..kkwwwgkk..",
+      ".kwwggggaak.",
+      ".kwgaaaagak.",
+      "kwgaggdagadk",
+      "kwgaggdagadk",
+      "kggaggdagadk",
+      "kggadddagadk",
+      ".kggggaaadk.",
+      ".kaaaaaaddk.",
+      "..kkddddkk..",
+      "....kkkk...."
+    ],
+    [
+      ".....kk.....",
+      "...kkwgkk...",
+      "..kwgggaak..",
+      "..kwgaagadk.",
+      ".kwgaagdadk.",
+      ".kwgaagdadk.",
+      ".kggagdgadk.",
+      ".kggaddgadk.",
+      "..kggaaadk..",
+      "..kaaaaddk..",
+      "...kkddkk...",
+      ".....kk....."
+    ],
+    [
+      ".....kk.....",
+      "....kwwk....",
+      "....kgak....",
+      "...kwgddk...",
+      "...kwgddk...",
+      "...kggddk...",
+      "...kggddk...",
+      "...kgaddk...",
+      "...kaaddk...",
+      "....kadk....",
+      "....kddk....",
+      ".....kk....."
+    ],
+    [
+      ".....kk.....",
+      "....kwgk....",
+      "....kwgk....",
+      "....kggk....",
+      "....kgak....",
+      "....kgak....",
+      "....kgak....",
+      "....kgak....",
+      "....kaak....",
+      "....kadk....",
+      "....kadk....",
+      ".....kk....."
+    ],
+    [
+      ".....kk.....",
+      "....kwwk....",
+      "....kagk....",
+      "...kddgwk...",
+      "...kddgwk...",
+      "...kddggk...",
+      "...kddggk...",
+      "...kddagk...",
+      "...kddaak...",
+      "....kdak....",
+      "....kddk....",
+      ".....kk....."
+    ],
+    [
+      ".....kk.....",
+      "...kkgwkk...",
+      "..kaagggwk..",
+      ".kdagaagwk..",
+      ".kdadgaagwk.",
+      ".kdadgaagwk.",
+      ".kdagdgaggk.",
+      ".kdagddaggk.",
+      "..kdaaaggk..",
+      "..kddaaaak..",
+      "...kkddkk...",
+      ".....kk....."
+    ]
+  ]
+}

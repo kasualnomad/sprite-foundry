@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="SpriteFrames" path="animations.tres" id="1"]
+
+[node name="Sprite" type="AnimatedSprite2D"]
+texture_filter = 1
+sprite_frames = ExtResource("1")
+animation = &"Walk_S"
+autoplay = "Walk_S"
+centered = false
+offset = Vector2(-16, -38)
