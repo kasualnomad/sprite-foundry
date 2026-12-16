@@ -124,17 +124,10 @@ function geometry(n) {
 }
 
 let engine
-export async function highres({
-  size,
-  prompt,
-  seed,
-  transparent,
-  steps = size === 64 ? 40 : 24,
-  initial,
-  strength = 0.5,
-  progress = () => {},
-  signal,
-}) {
+
+// One frozen transformer pass. The source-only training experiment uses the
+// very same input projection, prompt encoder and guidance as the sampler.
+export async function createDenoiser({ size, prompt, transparent, signal }) {
   if (size !== 32 && size !== 64) throw Error('Use 32 or 64 pixels')
   const { p, d, order } = geometry(size)
   engine ??= init().catch((e) => {
@@ -154,17 +147,8 @@ export async function highres({
   const project = weights('x_projs.' + p + '.weight'),
     out = weights('outs.' + p + '.weight'),
     bias = weights('outs.' + p + '.bias')
-  const x = randn(4 * size * size, seed)
-  const start = initial ? strength : 1
-  if (initial)
-    for (let k = 0; k < x.length; k++)
-      x[order[k]] = start * x[order[k]] + (1 - start) * (initial[k] / 127.5 - 1)
-  const count = Math.max(2, Math.ceil(steps * start))
   const img = new Float32Array(1024 * 768)
-  const cfg = 3
-  for (let step = 0; step < count; step++) {
-    signal?.throwIfAborted()
-    const t = start * (1 - step / count)
+  async function features(x, t, cfg = 3) {
     for (let i = 0; i < 1024; i++) {
       for (let h = 0; h < 768; h++) {
         let v = 0
@@ -179,14 +163,63 @@ export async function highres({
     })
     const h = result.h.data
     for (let i = 0; i < img.length; i++) img[i] = cfg * h[i] + (1 - cfg) * h[i + img.length]
+    result.h.dispose()
+    return img
+  }
+  // Do not expose writable views of the installed weights to callers.
+  return { d, order, features, out: out.slice(), bias: bias.slice() }
+}
+
+export async function highres(
+  {
+    size,
+    prompt,
+    seed,
+    transparent,
+    steps = size === 64 ? 40 : 24,
+    initial,
+    strength = 0.5,
+    progress = () => {},
+    signal,
+  },
+  { outputDelta, maxNoise = 1 } = {},
+) {
+  const { d, order, features, out, bias } = await createDenoiser({
+    size,
+    prompt,
+    transparent,
+    signal,
+  })
+  let adapted
+  if (outputDelta !== undefined) {
+    if (
+      size !== 32 ||
+      !(maxNoise > 0 && maxNoise <= 1) ||
+      !(outputDelta instanceof Float32Array) ||
+      outputDelta.length !== out.length ||
+      !outputDelta.every(Number.isFinite)
+    )
+      throw Error('Expected a 4 by 768 output update for a 32 px model')
+    adapted = out.map((w, i) => w + outputDelta[i])
+  }
+  const x = randn(4 * size * size, seed)
+  const start = initial ? strength : 1
+  if (initial)
+    for (let k = 0; k < x.length; k++)
+      x[order[k]] = start * x[order[k]] + (1 - start) * (initial[k] / 127.5 - 1)
+  const count = Math.max(2, Math.ceil(steps * start))
+  for (let step = 0; step < count; step++) {
+    signal?.throwIfAborted()
+    const t = start * (1 - step / count)
+    const img = await features(x, t)
+    const projection = adapted && t <= maxNoise ? adapted : out
     for (let i = 0; i < 1024; i++) {
       for (let j = 0; j < d; j++) {
         let velocity = bias[j]
-        for (let k = 0; k < 768; k++) velocity += img[i * 768 + k] * out[j * 768 + k]
+        for (let k = 0; k < 768; k++) velocity += img[i * 768 + k] * projection[j * 768 + k]
         x[i * d + j] -= (velocity * start) / count
       }
     }
-    result.h.dispose()
     progress(step + 1, count)
   }
   signal?.throwIfAborted()

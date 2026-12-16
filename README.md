@@ -1,5 +1,7 @@
 # Sprite Foundry
 
+> **Research branch** · [Reproduce the local adapter experiments](training/README.md). The released app keeps its original model.
+
 A local pixel art editor and command-line toolkit for 2D games. Draw a character, animate it in eight directions, then export **PNG textures and plain JSON** for your engine. Artists, build scripts and AI assistants work with the same editable files.
 
 **[Download the starter kit](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Starter.zip)** · [Windows x64](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-windows-x64.zip) · [Mac · Apple Silicon](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-macos-arm64.zip) · [CLI](#run-headless) · [Format reference](docs/portable.md) · [User guide](docs/guide.md)
