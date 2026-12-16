@@ -112,6 +112,10 @@ In **Setup**, choose your assistant. Commands use the editor's library and enabl
 
 Handoffs are saved revisions on one machine. To work across machines, send the exported `source.json` and import it into the other library. [Agent tools and examples](docs/guide.md#headless-workflows)
 
+### Prepare artwork from an image model or artist
+
+On this research branch, `node cli.js prepare-sprites plan.json built` converts transparent PNG grids into native 32×32 and 64×64 character assets. Bring your own drawings or use an image generator with a character reference. The command aligns frames, reduces colors across poses and writes portable atlases, animation strips and editable clips locally. [Sample recipe and agent workflow](docs/guide.md#prepare-external-sprite-sheets)
+
 ## Run headless
 
 The desktop ZIP includes a standalone command. From the extracted folder, run one of the following to create a portable character in a new folder, without opening a window.

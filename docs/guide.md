@@ -100,6 +100,57 @@ Choose **Export → Godot 4** for a character, icon or imported clip. Extract th
 
 [The Courtyard](../examples/godot) is a working character controller with a shadow, eight directions and a one-shot jump. Its hero is the same export produced by `node cli.js demo ./hero --godot`.
 
+## Prepare external sprite sheets
+
+This experimental command takes transparent PNG sheets from a drawing program or an image generator. Use the source checkout containing `sheets.js` with Node.js and the project's dependencies installed. Conversion uses no network access, model weights or service keys. The image generator you choose may charge separately.
+
+For an AI-assisted workflow, start by asking for a character turnaround on a transparent 2×2 grid. Approve the design, then give the artist or image model that sheet as a reference for a separate animation. Specify an evenly spaced grid, one complete figure per cell with transparent padding, a consistent scale, a fixed camera and explicit contact and passing poses. Check the output for duplicate frames and wrong directions. A smaller sprite may need a simpler design with fewer accessories and larger eyes.
+
+Save this as `plan.json` beside the two PNGs. Adjust the file names, dimensions, directions and action to match your actual artwork.
+
+```json
+{
+  "name": "Forest courier",
+  "sizes": [32, 64],
+  "colors": 24,
+  "fps": 10,
+  "sheets": [
+    {
+      "file": "courier.png",
+      "columns": 2, "rows": 2,
+      "action": "Idle", "directions": ["S", "E", "N", "W"],
+      "align": "head"
+    },
+    {
+      "file": "walk.png",
+      "columns": 4, "rows": 2,
+      "action": "Walk", "dir": "E",
+      "align": "head", "holdTop": 0.44
+    }
+  ]
+}
+```
+
+```sh
+node cli.js prepare-sprites plan.json built
+node cli.js import built/64/editable/Walk_E.json
+```
+
+Use a fresh destination folder with an existing parent. The second command optionally adds one clip to your library. You can also open a JSON file from `editable/` using **Import**. To bring all clips into a game, load `atlas.png` with `clips.json` from the chosen size. Each size includes `atlas.json` for texture packers, individual frames and transparent animation strips. The combined atlas uses a bottom-center pivot on the ground line. Editable clips use the editor's usual center pivot when re-exported separately.
+
+| Field | Behavior |
+| --- | --- |
+| `directions` | One still per cell in reading order, using the eight compass directions. Use `S` for front, `N` for back. |
+| `dir` | One optional direction for an entire animation. Omit `directions` for clips. All cells play in reading order. |
+| `align` | Horizontal anchor. `grid` keeps cell centers, `center` uses each bounding box and `head` estimates head position from upper silhouette rows. All three ground each frame at the bottom. Use direct import for jumps with baked vertical motion. |
+| `snap` | Defaults to true. Estimates a subpixel offset from repeated color boundaries and shares it across a clip. Set to false if outlines or eyes get worse. |
+| `holdTop` | Optional fraction from 0 to 0.8 of the canvas height. Copies the upper rows of a representative frame over the whole clip to suppress flicker. Leave at zero for turning, head movement or blinking. |
+| `sizes`, `colors`, `fps` | Choose 32, 64 or both. One palette per size across all input sheets, limited to 4–64 colors. Playback supports 1–24 fps. |
+
+The converter treats alpha below 128 as empty and rejects empty cells or artwork touching cell boundaries. Each sheet gets a shared scale with a two-pixel margin at 32 and four pixels at 64. Use up to 32 cells per sheet and 128 cells in the combined atlas including empty cells. Inspect `report.json` for source bounds, palette and frame counts.
+
+**Codex, Claude Code and Antigravity** can run the same CLI command from a checkout. Supply PNGs or use an available image tool first. A local vision model can review the finished frames. Verify dimensions and frame counts from the manifest and watch the loop at game size. The converter cannot infer unseen poses or repair inconsistent clothing.
+
 ## Headless workflows
 
 The CLI and MCP server work without the editor running. Use `node cli.js` from the checkout, `.\sprite-foundry.cmd` from the Windows ZIP or `./sprite-foundry` from the Mac ZIP. Run `tools` for descriptions and `tools NAME` for an input schema. Pass a single JSON argument, `--file request.json` or `-` to read JSON from stdin. Successful CLI calls write JSON on stdout. On failure, check the exit code and read stderr. MCP also returns image previews for visual tools.

@@ -32,6 +32,7 @@ const inputs = [
   'reference.js',
   'revisions.js',
   'server.js',
+  'sheets.js',
   'package.json',
   'package-lock.json',
   'LICENSE',

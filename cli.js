@@ -55,6 +55,7 @@ async function main([name, arg, next, format, ...rest]) {
         'tools [command]',
         '<command> [JSON | --file input.json | -]',
         'import source.json | sprite.png',
+        'prepare-sprites plan.json new-folder',
         'export ID new-folder [--portable | --frames | --godot]',
         'demo new-folder [--portable | --frames | --godot]',
         'doctor',
@@ -74,6 +75,11 @@ async function main([name, arg, next, format, ...rest]) {
     const a = actor()
     for (const key of ['Run', 'Jump']) installClip(a, presets[key])
     return writeBundle(resolve(arg), bundle(a, next, true))
+  }
+  if (name === 'prepare-sprites') {
+    if (format || rest.length) throw Error('Use prepare-sprites plan.json new-folder')
+    const { prepareFiles } = await import('./sheets.js')
+    return prepareFiles(arg, next)
   }
   if (name === 'import') return save(importAsset(arg), root, { via: 'cli' })
   if (name === 'export') {
