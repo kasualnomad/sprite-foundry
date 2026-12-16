@@ -26,6 +26,7 @@ const inputs = [
   'mcp.js',
   'paths.js',
   'pixels.js',
+  'portable.js',
   'quality.js',
   'reference.js',
   'revisions.js',

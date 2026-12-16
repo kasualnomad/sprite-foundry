@@ -945,6 +945,26 @@ article {
 #modelHint code {
   color: var(--gold);
 }
+dialog.exportPanel {
+  width: 490px;
+  max-height: 92vh;
+}
+.exportPanel #body {
+  max-height: calc(92vh - 105px);
+}
+.exportPanel #body [data-format] small {
+  display: block;
+  font-size: 11px;
+  margin: 3px 0 0;
+  font-weight: 550;
+}
+.exportPanel #body [data-format='portable'] {
+  border-color: #937545;
+  color: var(--gold);
+}
+.exportPanel #body .icon {
+  flex-shrink: 0;
+}
 dialog.wideModal {
   width: 630px;
 }

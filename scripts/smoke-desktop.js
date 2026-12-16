@@ -37,13 +37,19 @@ try {
   const connection = JSON.parse(run([cli, 'doctor'])).mcpServers.sprite_foundry
   const demo = JSON.parse(run([cli, 'demo', join(base, 'godot')]))
   assert.ok(demo.files.includes('animations.tres'))
+  assert.ok(demo.files.includes('atlas.json') && demo.files.includes('clips.json'))
   await client.connect(
     new StdioClientTransport({ ...connection, env: { ...env, ...connection.env } }),
   )
   const imported = JSON.parse(run([cli, 'import', join(base, 'godot', 'source.json')]))
   const response = await client.callTool({ name: 'view_sprite', arguments: { id: imported.id } })
   assert.ok(!response.isError && response.content[1].type === 'image')
-  console.log('Packaged desktop, native runtime, CLI, Godot and MCP passed.')
+  const portable = await client.callTool({
+    name: 'export_portable',
+    arguments: { id: imported.id },
+  })
+  assert.equal(JSON.parse(portable.content[0].text).frameCount, 240)
+  console.log('Packaged desktop, native runtime, CLI, portable atlas, Godot and MCP passed.')
 } finally {
   await client.close()
   rmSync(base, { recursive: true, force: true })

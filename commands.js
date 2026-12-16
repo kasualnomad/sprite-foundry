@@ -1,5 +1,6 @@
 import { history, changes } from './revisions.js'
-import { godotFiles, writeBundle } from './godot.js'
+import { godotFiles } from './godot.js'
+import { portableFiles, writeBundle } from './portable.js'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { root } from './assets.js'
@@ -208,6 +209,28 @@ tool(
   async ({ id, action, dir }) => {
     const a = await load(id)
     return [text(await exportClip(a, action, dir)), contact(a, action, dir ?? 'S')]
+  },
+)
+tool(
+  'export_portable',
+  'Export any sprite for game engines. Writes atlas.png, named frames in atlas.json, clips.json with pivot, baked motion, frame rectangles and timing, plus source.json. Set split to include individual PNG frames and horizontal animation strips.',
+  { id: idSchema, split: z.boolean().default(false) },
+  async ({ id, split }) => {
+    const files = portableFiles(await load(id), split)
+    const { folder } = await writeBundle(join(root, 'exports', randomUUID()), files)
+    const paths = Object.keys(files)
+    const { clips, pivot } = JSON.parse(Buffer.from(files['clips.json']))
+    return [
+      text({
+        folder,
+        files: paths.filter((path) => !path.includes('/')),
+        pivot,
+        clips: clips.length,
+        frameCount: clips.reduce((sum, c) => sum + c.frames.length, 0),
+        individualPngs: paths.filter((path) => path.startsWith('frames/')).length,
+        strips: paths.filter((path) => path.startsWith('strips/')).length,
+      }),
+    ]
   },
 )
 tool(

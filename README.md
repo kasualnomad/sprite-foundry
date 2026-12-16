@@ -1,20 +1,65 @@
 # Sprite Foundry
 
-Draw a character, animate it in eight directions and drop it into Godot. Artists can paint individual frames in the desktop editor. AI assistants and build scripts can work on the same sprites through MCP or the command line.
+A local pixel art editor and command-line toolkit for 2D games. Draw a character, animate it in eight directions, then export **PNG textures and plain JSON** for your engine. Artists, build scripts and AI assistants work with the same editable files.
 
-**[Windows x64](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-windows-x64.zip)** · **[Mac · Apple Silicon](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-macos-arm64.zip)** · **[Playable Godot project](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Godot.zip)** · [Headless quick start](#run-headless) · [User guide](docs/guide.md)
+**[Download the starter kit](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Starter.zip)** · [Windows x64](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-windows-x64.zip) · [Mac · Apple Silicon](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-macos-arm64.zip) · [CLI](#run-headless) · [Format reference](docs/portable.md) · [User guide](docs/guide.md)
 
-[![The Courtyard, a playable Godot scene using the exported ranger](docs/courtyard.gif)](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Godot.zip)
+[![Sprite Foundry atlas player showing the Tidepool Ranger running southeast above an eight-frame timeline](docs/atlas-player.png)](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Starter.zip)
 
-**Try the game first.** Unzip [The Courtyard](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Godot.zip), import `project.godot` in Godot 4 and press **F5**. Move with WASD or arrows, hold Shift to run and tap Space to jump. The demo includes all 32 animation clips and the editable [hero](examples/godot/hero). It works without Sprite Foundry installed.
+**Try it without installing anything.** Unzip the [starter kit](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Starter.zip) and open **index.html**. Scrub the ranger's jump, change direction, inspect a spinning coin or select a terrain tile. The player runs offline. Use **Open atlas** to inspect your own `atlas.png` and `clips.json` together.
+
+## Bring sprites into your engine
+
+Choose **Export → Any engine · PNG atlas**. For visual importers, choose **PNG frames and strips** to include separate, numbered images. The portable files have no runtime dependency on Sprite Foundry. Engines with a custom asset pipeline can use the [format specification](docs/portable.md).
+
+| Runtime | Import path | Example and verification |
+| --- | --- | --- |
+| Canvas 2D or custom renderer | Read `clips.json` and draw rectangles from `atlas.png` | [Offline player](examples/engines/player.js) tested in Chrome |
+| Phaser 3 | Load the JSON hash atlas and register one animation per clip | [Phaser 3.90](examples/engines/phaser.html) tested in Chrome |
+| PixiJS 8 | Load `atlas.json` and use its named animation groups | [PixiJS 8.14](examples/engines/pixi.html) tested in Chrome |
+| Pygame | Blit the current frame with its pivot subtracted | [Python player](examples/engines/pygame_player.py) tested with pygame-ce |
+| Unity 2D | Assign the texture and manifest to a SpriteRenderer component | [C# example](examples/engines/FoundryPlayer.cs) awaiting Unity Editor testing |
+| Unreal Paper 2D or GameMaker | Import numbered PNGs or a horizontal strip | [Manual recipes](examples/engines/README.md#unreal-paper-2d-gamemaker-and-other-visual-importers) |
+| Godot 4 | Optional scene export with AnimatedSprite2D and SpriteFrames | [Playable project](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Godot.zip) tested with Godot 4.5.1 |
+
+[Run the examples](examples/engines/README.md) · [Build the ranger from source](examples/build-ranger.mjs) · [Connect an AI assistant](#work-with-an-ai-assistant)
+
+## How animation works
+
+The starter ranger has **240 poses in 32 clips**. Each facing gets six Walk frames, four Idle frames, eight Run frames and twelve Jump frames. All character cells share a 32×40 rectangle and a pivot 16 pixels from the left and 38 from the top. Vertical movement is already in the texture. Your game moves a single foot position.
+
+```text
+hero/
+  atlas.png    384 × 1280 RGBA texture
+  clips.json   Frame rectangles, timing, loops, pivots and directions
+  atlas.json   Named textures and animation groups for atlas loaders
+  source.json  Editable pixels, palette and motion data
+  frames/      Optional individual PNGs
+  strips/      Optional horizontal PNGs, one per animation and direction
+```
+
+Here's a minimal Canvas renderer. Pass it a loaded PNG, the parsed `clips.json` and a clip such as `sheet.clips.find(c => c.name === "Run_SE")`. Reset the timer when the action changes.
+
+```js
+function drawSprite(ctx, image, sheet, clip, seconds, x, y) {
+  const n = clip.frames.length
+  const tick = Math.floor(seconds * clip.fps)
+  const f = clip.frames[clip.loop ? tick % n : Math.min(tick, n - 1)]
+  const [px, py] = sheet.pivot
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(image, f.x, f.y, f.w, f.h, x - px, y - py, f.w, f.h)
+}
+```
+
+For physics-driven jumps, **Raw sprite sheet** keeps the original 32×32 actor cells and exposes the vertical offset separately. Other assets keep their native square dimensions. [See timing, bottom-left coordinates, sample frame keys and tile masks](docs/portable.md).
 
 ## Make your first sprite
 
 Extract the desktop ZIP and keep the folder together. Open **Sprite Foundry.exe** on Windows or **Sprite Foundry.app** on Mac. The Windows build is unsigned and the Mac build is ad hoc signed and unnotarized. Your OS may block launch. You can also [run from source](#run-from-source).
 
-1. Start with **Character** or import `hero/source.json` from the demo. Pick the scarf color, choose a new shade and press **Replace** to update every frame.
+1. Start with **Character** or import `hero/source.json` from the starter kit. Pick the scarf color, choose a new shade and press **Replace** to update every frame.
 2. Choose **Motion** to add an action, or paint one frame using pencil, fill and eraser. Check the other directions and **Save** a version.
-3. **Export** a Godot 4 scene or a PNG sheet with JSON frame rectangles, timing and pivot data. Keep `source.json` for the next edit.
+3. **Export** an atlas, separate PNG frames or an engine-specific scene. Keep `source.json` for the next edit.
 
 ![Sprite Foundry editor with an eight-direction character, palette and animation timeline](docs/studio.png)
 
@@ -26,6 +71,15 @@ Extract the desktop ZIP and keep the folder together. Open **Sprite Foundry.exe*
 | Your own design | Import a square PNG, horizontal animation strip or exported source. [Check formats](docs/guide.md#make-an-asset) |
 
 Everything runs locally. Drawing, the character rig, terrain, scaling and exports work offline with no model downloads. For text-to-image icons, **Setup** installs optional weights once (246 MB for 16 px or 1.08 GB for 32/64 px). Sprite Foundry requires no account, hosted backend or API key. External AI assistants may have their own costs and data policies.
+
+## Inside the editor
+
+- **Animation.** The character rig samples keyframes for arms, stride, lift and other pose controls, then draws each facing to a pixel grid. Artists can edit individual frames or replace a palette color across every clip. The rig is designed for the included traveler. Imported strips and prompt-generated icons have no automatic skeleton. [Motion controls](docs/guide.md#animate-a-character)
+- **Local generation.** Optional ONNX models generate 16×16, 32×32 and 64×64 stills. The comparison mode scores four consecutive seeds for silhouette, contrast and stray colors. Shaded 64 px transparent cutouts start from the 32 px design. Reference modes preserve colors or constrain the outline. [Inspect all 48 candidates](docs/candidates.png) or [try reference modes](docs/guide.md#use-a-reference-image).
+- **Terrain.** A four-bit corner mask chooses one of sixteen 16×16 tiles. Adjacent cells sharing corner values share boundary pixels. [Tile example](docs/tiles.png)
+- **Storage.** Saved versions contain the sheet, metadata and editable source. Each handoff records a parent ID and note. The CLI and MCP use [the same command implementations](commands.js). The atlas writer is [plain JavaScript](portable.js).
+
+![Twelve local drafts from the seed comparison example](docs/gallery.png)
 
 ## Work with an AI assistant
 
@@ -52,17 +106,19 @@ Handoffs are saved revisions on one machine. To work across machines, send the e
 
 ## Run headless
 
-The desktop ZIP includes a standalone command. From the extracted folder, run one of the following to create a Godot-ready character in a new folder, without opening a window.
+The desktop ZIP includes a standalone command. From the extracted folder, run one of the following to create a portable character in a new folder, without opening a window.
 
 ```powershell
 # Windows PowerShell
-.\sprite-foundry.cmd demo ./hero
+.\sprite-foundry.cmd demo ./hero --portable
 ```
 
 ```sh
 # macOS Apple Silicon
-./sprite-foundry demo ./hero
+./sprite-foundry demo ./hero --portable
 ```
+
+From a source checkout, run `node examples/build-ranger.mjs ./ranger` to save a character, add Run and Jump, validate the jump, and export the latest revision. The [script](examples/build-ranger.mjs) passes JSON through stdin. Each editing command returns a new ID for the next step.
 
 For a model-free animation from scratch, [set up the source checkout](#run-from-source) and run the example below. It draws this six-frame pickup using a five-color [text palette and frame grids](examples/coin.json).
 
@@ -74,7 +130,11 @@ node cli.js tools
 node cli.js tools edit_sprite
 ```
 
-Use the returned `id` in place of `ID` in `node cli.js export ID ./coin --godot`. Omit `--godot` for the PNG and JSON package. Tools accept JSON by file or stdin and return JSON on stdout. [See all 12 tools](docs/guide.md#headless-workflows)
+Use the returned `id` in place of `ID` in `node cli.js export ID ./coin --frames`. Use `--portable` for just the atlas package, `--godot` for a scene, or omit the flag for the raw sheet. Tools accept JSON by file or stdin and return JSON on stdout. [See all 13 tools](docs/guide.md#headless-workflows)
+
+For an AI assistant, try this request.
+
+> Use Sprite Foundry to draw a five-frame blue flame with draw_sprite. Make a green revision with edit_sprite, compare the changes and export both with export_portable and split enabled. Give me the two folders and revision IDs.
 
 ## Run from source
 

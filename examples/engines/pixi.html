@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Sprite Foundry · PixiJS 8</title>
+<style>
+  body {
+    background: #101620;
+    color: white;
+    font: 16px system-ui;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+</style>
+<p>Click the ranger to jump. The running animation resumes after landing.</p>
+<script src="https://cdn.jsdelivr.net/npm/pixi.js@8.14.3/dist/pixi.min.js"></script>
+<script>
+  async function start() {
+    const app = new PIXI.Application()
+    await app.init({ width: 480, height: 320, background: '#213049', antialias: false })
+    const sheet = await PIXI.Assets.load('hero/atlas.json')
+    const { clips, pivot } = await fetch('hero/clips.json').then((r) => r.json())
+    const hero = new PIXI.AnimatedSprite(sheet.animations.Run_SE)
+    const { w, h } = clips[0].frames[0]
+    hero.texture.source.scaleMode = 'nearest'
+    hero.anchor.set(pivot[0] / w, pivot[1] / h)
+    hero.position.set(240, 260)
+    hero.scale.set(6)
+    app.stage.addChild(hero)
+    function play(name) {
+      const clip = clips.find((c) => c.name === name)
+      hero.textures = sheet.animations[name]
+      hero.animationSpeed = clip.fps / 60
+      hero.loop = clip.loop
+      hero.gotoAndPlay(0)
+    }
+    hero.onComplete = () => play('Run_SE')
+    app.canvas.onpointerdown = () => play('Jump_SE')
+    play('Run_SE')
+    document.body.append(app.canvas)
+  }
+  start()
+</script>

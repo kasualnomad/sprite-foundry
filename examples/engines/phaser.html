@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Sprite Foundry · Phaser 3</title>
+<style>
+  body {
+    background: #101620;
+    color: white;
+    font: 16px system-ui;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+</style>
+<p>Click the ranger to jump. The running animation resumes after landing.</p>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+<script>
+  const game = new Phaser.Game({
+    type: Phaser.CANVAS,
+    width: 480,
+    height: 320,
+    pixelArt: true,
+    backgroundColor: '#213049',
+    scene: {
+      preload() {
+        this.load.atlas('hero', 'hero/atlas.png', 'hero/atlas.json')
+        this.load.json('moves', 'hero/clips.json')
+      },
+      create() {
+        const { clips, pivot } = this.cache.json.get('moves')
+        for (const clip of clips) {
+          this.anims.create({
+            key: clip.name,
+            frameRate: clip.fps,
+            repeat: clip.loop ? -1 : 0,
+            frames: clip.frames.map((f) => ({ key: 'hero', frame: f.key })),
+          })
+        }
+        const { w, h } = clips[0].frames[0]
+        const hero = this.add.sprite(240, 260, 'hero', clips[0].frames[0].key)
+        hero
+          .setOrigin(pivot[0] / w, pivot[1] / h)
+          .setScale(6)
+          .play('Run_SE')
+        hero.on('animationcomplete-Jump_SE', () => hero.play('Run_SE'))
+        this.input.on('pointerdown', () => hero.play('Jump_SE', true))
+      },
+    },
+  })
+</script>

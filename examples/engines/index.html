@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Atlas player · Sprite Foundry</title>
+    <link href="player.css" rel="stylesheet" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg
+          width="30"
+          height="34"
+          viewBox="0 0 15 17"
+          aria-hidden="true"
+          shape-rendering="crispEdges"
+        >
+          <path fill="#ed7346" d="M6 0h2v3h2v3h2V4h1v4h2v6h-2v2h-3v1H5v-1H2v-2H0V9h2V6h2V4h2z" />
+          <path fill="#ffc158" d="M6 6h2v2h2v2h2v4h-2v2H5v-2H3v-4h2V8h1z" />
+          <path fill="#fff1aa" d="M7 10h1v2h1v3H6v-3h1z" />
+        </svg>
+        <strong>Sprite Foundry</strong><span>Atlas player</span>
+        <button id="open">Open atlas</button>
+        <input id="files" type="file" accept=".png,.json" hidden multiple />
+      </header>
+      <p id="error" role="alert" hidden></p>
+      <div class="board">
+        <section class="stage">
+          <canvas id="view" width="256" height="144" aria-label="Current animation"></canvas>
+          <div class="transport">
+            <button id="play">Pause</button>
+            <output id="count"></output>
+            <input type="range" min="0" step="1" value="0" id="seek" aria-label="Frame" />
+            <select id="speed" aria-label="Playback speed">
+              <option value=".25">0.25×</option>
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+        </section>
+        <aside>
+          <label for="asset">Asset</label
+          ><select id="asset"></select>
+          <label for="action">Animation</label
+          ><select id="action"></select>
+          <div id="facing">
+            <label>Facing</label>
+            <div id="dirs"></div>
+          </div>
+          <div id="facts"></div>
+        </aside>
+      </div>
+      <section class="timeline">
+        <div><strong id="clip"></strong><span id="timing"></span></div>
+        <div id="frames"></div>
+      </section>
+      <footer>
+        <span>Space &nbsp; Play / pause</span><span>← → &nbsp; Step frames</span
+        ><span>Open atlas &nbsp; Select atlas.png + clips.json</span>
+      </footer>
+    </main>
+    <script type="application/json" id="examples">
+      []
+    </script>
+    <script src="player.js"></script>
+  </body>
+</html>

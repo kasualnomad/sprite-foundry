@@ -2,6 +2,7 @@ import http from 'node:http'
 import { connection } from './paths.js'
 import { install, modelStatus } from './models/manage.js'
 import { godotZip } from './godot.js'
+import { portableZip } from './portable.js'
 import { history, changes } from './revisions.js'
 import { render } from './assets.js'
 import { strip } from './animation.js'
@@ -118,6 +119,8 @@ const server = http.createServer(async (req, res) => {
           await save(data.asset ?? data, undefined, { parentId: data.parentId, note: data.note }),
         )
       if (path === '/changes') return send(await changes(data.before, data.after))
+      if (path === '/portable' || path === '/frames')
+        return send(portableZip(schema.parse(data), path === '/frames'), 'application/zip')
       if (path === '/godot') return send(godotZip(schema.parse(data)), 'application/zip')
       if (path === '/install') return send(await install(data.key))
       if (path === '/strip') {

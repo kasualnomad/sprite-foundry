@@ -65,9 +65,13 @@ A character can hold up to eight extra actions of 2–16 frames each. Each new a
 
 ## Save and export
 
+For most games start with **Export → Any engine · PNG atlas**. You get a transparent texture, a named JSON atlas, a playback manifest and editable source. **PNG frames and strips** adds numbered images for each pose and one horizontal strip per multi-frame clip. All character motion is baked into 32×40 cells anchored at (16, 38). [Try the offline kit](../examples/engines/README.md) or [write an importer](portable.md).
+
+### Raw sprite sheet
+
 Save or Ctrl+S writes a new version in `library/<id>/`. Unsaved edits are held in the tab. Save before closing it. The Library button reopens versions from the editor, CLI and MCP server.
 
-Export downloads either the current PNG at native or 8× scale, or a ZIP. Copy `sheet.png` and `sheet.json` into a game. Keep `source.json` for edits. Read the frame rectangles in top-left pixel coordinates. Group by action and dir, then play in index order at the recorded fps. Idle rows use four cells. The unused cells are transparent. The actor pivot is (16, 30). Terrain uses masks 0–15 with corner weights NW=1, NE=2, SE=4, SW=8.
+Choose **Raw sprite sheet** to keep unpadded pixels and separate vertical motion. You can also save a single PNG at native or 8× scale. Copy `sheet.png` and `sheet.json` into a game. Keep `source.json` for edits. Read the frame rectangles in top-left pixel coordinates. Group by action and dir, then play in index order at the recorded fps. Idle rows use four cells. The unused cells are transparent. The actor pivot is (16, 30). Terrain uses masks 0–15 with corner weights NW=1, NE=2, SE=4, SW=8.
 
 For characters with extra motions, `sheet.json` version 2 includes `animations` with per-action fps and loop settings. Apply the frame's signed `offsetY` to its draw position in pixels, with positive Y pointing down. For example, -8 places the character eight pixels higher.
 
@@ -77,7 +81,7 @@ For simpler playback, choose a **32×40 strip** from Export. This ZIP contains `
 
 Choose **Export → Godot 4** for a character, icon or imported clip. Extract the ZIP to its own folder inside your game. Keep `atlas.png`, `sprite.tscn` and `animations.tres` together. After Godot imports the texture, drag `sprite.tscn` into a 2D scene. The scene plays the first clip automatically. A character's origin is at its feet, with vertical movement already included. Play named clips like `$Sprite.play("Walk_SE")`. Keep `source.json` to reopen the sprite in the editor. For terrain, use the PNG and JSON atlas.
 
-[The Courtyard](../examples/godot) is a working character controller with a shadow, eight directions and a one-shot jump. Its hero is the same export produced by `node cli.js demo ./hero`.
+[The Courtyard](../examples/godot) is a working character controller with a shadow, eight directions and a one-shot jump. Its hero is the same export produced by `node cli.js demo ./hero --godot`.
 
 ## Headless workflows
 
@@ -96,6 +100,7 @@ The CLI and MCP server work without the editor running. Use `node cli.js` from t
 | `create_animation` | Add or replace an action on an Actor across eight directions. |
 | `validate_animation` | Check for empty frames, static poses and edge clipping. |
 | `export_spritesheet` | Write a single character action in one or all directions with timing metadata. |
+| `export_portable` | Export any asset as PNG plus named textures and clip data. Set `split` to true for extra frames and strips. |
 | `export_godot` | Export a Godot scene and editable source to a fresh folder under the library. |
 
 ### A scriptable round trip
@@ -114,12 +119,12 @@ const silver = cli(['edit_sprite', '-'], {
   note: 'Silver pickup for the ice level'
 })
 console.log(cli(['compare_sprites', '-'], { before: coin.id, after: silver.id }))
-console.log(cli(['export', silver.id, './silver-coin', '--godot']))
+console.log(cli(['export', silver.id, './silver-coin', '--portable']))
 ```
 
 Every edit returns a new ID. Reuse that ID for the next step or branch from an earlier one. `note` accepts up to 240 characters. The editor's **Library → Changes** shows the difference from the parent. Sprite edits and animations preserve the earlier version. Imported files start a fresh history. The editor holds unsaved changes in memory.
 
-Use `node cli.js import path/to/source.json` or `node cli.js import path/to/sprite.png` to bring in an asset. `node cli.js export ID ./output` writes the standard PNG, JSON and editable source. Export commands expect unused filenames and avoid overwriting existing files.
+Use `node cli.js import path/to/source.json` or `node cli.js import path/to/sprite.png` to bring in an asset. `node cli.js export ID ./output` writes the standard PNG, JSON and editable source. Add `--portable` for an engine-independent atlas, `--frames` to include separate PNGs, or `--godot` for an AnimatedSprite2D scene. `node cli.js demo ./hero` includes the portable atlas and the Godot scene by default. The same flags select one demo format. Export commands expect unused filenames and avoid overwriting existing files.
 
 ## Connect an AI assistant
 
@@ -236,6 +241,7 @@ Example arguments for `create_animation` follow. Substitute the ID returned by `
 
 - Install Node.js 24+ and run `npm ci --ignore-scripts`. Use `npm run dev` for a local editor at http://127.0.0.1:4317/.
 - On Windows x64 or an Apple Silicon Mac, run `npm run desktop:build` and `node scripts/smoke-desktop.js` to build and check the local app in `dist/`. The GitHub Actions workflow also produces both ZIP files.
+- Run `node scripts/package-starter.js` to build the offline player and cross-engine examples in `dist/starter/` and `dist/release/`.
 - Run `node scripts/package-example.js` to package the sample in `dist/release/`. [Run the Godot check](../examples/godot/README.md#check-from-a-terminal) to verify the controller.
 
 - Run `npm test` after installing the models to check the generator, atlas, fill, terrain and MCP integration.

@@ -42,6 +42,11 @@ test('MCP client creates, edits, inspects and lists isolated versions', async ()
     assert.ok((await call('view_sprite', { id: clip.id })).colors.includes('#abcdef'))
     const exported = await call('export_spritesheet', { id: clip.id, action: 'Salute', dir: 'N' })
     assert.equal(exported.frameCount, 6)
+    const portable = await call('export_portable', { id: clip.id, split: true })
+    assert.equal(portable.clips, 32)
+    assert.equal(portable.frameCount, portable.individualPngs)
+    assert.equal(portable.strips, 32)
+    assert.deepEqual(portable.pivot, [16, 38])
     const duplicate = await client.callTool({
       name: 'create_animation',
       arguments: { id: run.id, preset: 'Run' },

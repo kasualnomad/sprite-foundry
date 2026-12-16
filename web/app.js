@@ -37,7 +37,7 @@ async function api(path, data) {
       : {},
   )
   if (!res.ok) throw Error((await res.json()).error || 'Request failed')
-  return ['pack', 'strip', 'godot'].includes(path) ? res.blob() : res.json()
+  return ['pack', 'portable', 'frames', 'strip', 'godot'].includes(path) ? res.blob() : res.json()
 }
 function draw(frame, n, canvas = document.createElement('canvas')) {
   canvas.width = canvas.height = n
@@ -820,18 +820,44 @@ function download(blob, ext) {
 $('export').onclick = () => {
   playing = false
   playIcon()
-  modal('Export ' + asset.name)
-  icon(
-    button('body', 'Sprite sheet + metadata + source (.zip)', async () => {
+  modal('Export ' + asset.name, 'exportPanel')
+  function archive(path, label, glyph, hint) {
+    const btn = button('body', '', async () => {
       $('dialog').close()
       try {
-        download(await api('pack', asset), '.zip')
+        const file = await api(path, asset)
+        download(file, path === 'pack' ? '.zip' : '-' + path + '.zip')
       } catch (e) {
         toast(e.message)
       }
-    }),
-    'package',
+    })
+    btn.dataset.format = path
+    icon(btn, glyph)
+    const text = document.createElement('span')
+    text.textContent = label
+    const detail = document.createElement('small')
+    detail.textContent = hint
+    text.append(detail)
+    btn.append(text)
+  }
+  archive(
+    'portable',
+    'Any engine · PNG atlas',
+    'layout-grid',
+    'Named frames, timing, pivots and editable source',
   )
+  const animated = asset.kind !== 'Tiles' && asset.tracks.some((t) => t.frames.length > 1)
+  archive(
+    'frames',
+    animated ? 'PNG frames and strips' : 'Individual PNG files',
+    'images',
+    animated
+      ? 'One PNG per frame and one strip per clip, plus the atlas'
+      : 'Separate images plus the complete atlas',
+  )
+  archive('pack', 'Raw sprite sheet', 'package', 'Original cells, sheet.json and editable source')
+  if (asset.kind !== 'Tiles')
+    archive('godot', 'Godot 4', 'gamepad-2', 'AnimatedSprite2D scene and SpriteFrames resource')
   if (asset.kind === 'Actor')
     for (const dir of [track().dir, undefined]) {
       const action = track().action
@@ -855,18 +881,7 @@ $('export').onclick = () => {
         'clapperboard',
       )
     }
-  if (asset.kind !== 'Tiles')
-    icon(
-      button('body', 'Godot 4 · AnimatedSprite2D scene (.zip)', async () => {
-        $('dialog').close()
-        try {
-          download(await api('godot', asset), '-godot.zip')
-        } catch (e) {
-          toast(e.message)
-        }
-      }),
-      'gamepad-2',
-    )
+
   for (const scale of [1, 8])
     icon(
       button('body', 'Current frame · ' + asset.size * scale + ' px (.png)', () => {

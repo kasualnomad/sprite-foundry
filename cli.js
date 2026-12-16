@@ -7,7 +7,8 @@ import { z } from 'zod'
 import { unzipSync } from 'fflate'
 import { commands } from './commands.js'
 import { load, root, save, pack } from './assets.js'
-import { godotFiles, writeBundle } from './godot.js'
+import { godotFiles } from './godot.js'
+import { bake, portableFiles, writeBundle } from './portable.js'
 import { actor } from './web/art.js'
 import { installClip, presets } from './web/motion.js'
 import { connection, models } from './paths.js'
@@ -37,15 +38,25 @@ function importAsset(path) {
     tracks: [{ action: 'Clip', dir: '', frames }],
   }
 }
-async function main([name, arg, next, format]) {
+function bundle(a, format, demo = false) {
+  if (format === '--portable' || format === '--frames')
+    return portableFiles(a, format === '--frames')
+  if (format === '--godot') return godotFiles(a)
+  if (format) throw Error('Choose --portable, --frames or --godot')
+  if (!demo) return unzipSync(pack(a))
+  // Keep the original demo scene alongside the engine-independent files.
+  const baked = bake(a)
+  return { ...portableFiles(a, false, baked), ...godotFiles(a, baked) }
+}
+async function main([name, arg, next, format, ...rest]) {
   if (!name || name === '--help' || name === 'help')
     return {
       usage: [
         'tools [command]',
         '<command> [JSON | --file input.json | -]',
         'import source.json | sprite.png',
-        'export ID new-folder [--godot]',
-        'demo new-folder',
+        'export ID new-folder [--portable | --frames | --godot]',
+        'demo new-folder [--portable | --frames | --godot]',
         'doctor',
       ],
       commands: [...commands.keys()],
@@ -59,16 +70,17 @@ async function main([name, arg, next, format]) {
       mcpServers: { sprite_foundry: connection() },
     }
   if (name === 'demo') {
-    if (!arg) throw Error('Specify a new output directory')
+    if (!arg || format) throw Error('Specify a new output directory and at most one format')
     const a = actor()
     for (const key of ['Run', 'Jump']) installClip(a, presets[key])
-    return writeBundle(resolve(arg), godotFiles(a))
+    return writeBundle(resolve(arg), bundle(a, next, true))
   }
   if (name === 'import') return save(importAsset(arg), root, { via: 'cli' })
   if (name === 'export') {
-    if (!next || (format && format !== '--godot')) throw Error('Use export ID new-folder [--godot]')
+    if (!next || rest.length)
+      throw Error('Use export ID new-folder [--portable | --frames | --godot]')
     const a = await load(arg)
-    return writeBundle(resolve(next), format ? godotFiles(a) : unzipSync(pack(a)))
+    return writeBundle(resolve(next), bundle(a, format))
   }
   if (name === 'tools' && !arg)
     return Object.fromEntries([...commands].map(([name, c]) => [name, c.description]))

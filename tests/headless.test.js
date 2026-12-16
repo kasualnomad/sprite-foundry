@@ -52,11 +52,17 @@ test('headless drawing, imports, handoffs, history and game exports', async () =
     assert.equal(run(['import', 'docs/fox.png']).kind, 'Import')
     const bundle = run(['export', a.id, join(base, 'output')])
     assert.ok(bundle.files.includes('sheet.json'))
+    const parts = run(['export', b.id, join(base, 'frames'), '--frames'])
+    assert.ok(parts.files.includes('frames/Clip_001.png'))
+    assert.ok(parts.files.includes('strips/Clip.png'))
     const clip = call('export_godot', { id: b.id })
     assert.ok(
       (await readFile(join(clip.folder, 'sprite.tscn'), 'utf8')).includes('AnimatedSprite2D'),
     )
     const demo = run(['demo', join(base, 'hero')])
+    assert.ok(demo.files.includes('atlas.json') && demo.files.includes('clips.json'))
+    const neutral = run(['demo', join(base, 'neutral'), '--portable'])
+    assert.deepEqual(neutral.files.sort(), ['atlas.json', 'atlas.png', 'clips.json', 'source.json'])
     const resource = await readFile(join(demo.folder, 'animations.tres'), 'utf8')
     assert.equal((resource.match(/"name":/g) || []).length, 32)
     assert.match(resource, /"loop": false, "name": &"Jump_NW", "speed": 14.0/)
