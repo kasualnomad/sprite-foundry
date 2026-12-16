@@ -1019,6 +1019,19 @@ dialog.wideModal {
 #body .installed {
   color: #8ae0c1;
 }
+#body .assistantChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px;
+}
+#body .assistantChoices button {
+  margin-top: 4px;
+  justify-content: center;
+  padding: 8px 4px;
+}
+#body .assistantHint {
+  margin: 10px 0 0;
+}
 #body .modelPanel .line {
   justify-content: space-between;
   min-height: 45px;

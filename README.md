@@ -29,7 +29,17 @@ Everything runs locally. Drawing, the character rig, terrain, scaling and export
 
 ## Work with an AI assistant
 
-1. Open **Setup** and choose **Copy MCP JSON** or **Copy Codex TOML**. Add the entry to your assistant's MCP configuration alongside existing servers and reconnect. The assistant can now use the same library with the editor closed.
+In **Setup**, choose your assistant. Commands use the editor's library and enable the server across your projects.
+
+| Assistant | Connect once |
+| --- | --- |
+| [Claude Code](docs/guide.md#claude-code) | **Claude Code → Copy command**. Run it in PowerShell or Terminal, then check `claude mcp get sprite_foundry`. |
+| [Antigravity](docs/guide.md#antigravity) | **Antigravity → Copy command** for the CLI. Check `agy mcp list`. For the IDE or app, use **MCP JSON** and merge the entry into `mcp_config.json`. |
+| [Codex](docs/guide.md#codex) | **Codex → Copy Codex TOML**. Add the entry to `~/.codex/config.toml` and start a new session. |
+
+[Connect without the editor](docs/guide.md#connect-without-the-editor) · [Project settings and troubleshooting](docs/guide.md#connect-an-ai-assistant)
+
+1. Start a new assistant session. Paste **Setup → Copy test request** to list the available motions. This works without model weights and leaves your library unchanged.
 2. In the editor, choose **Handoff**, write a request, then **Save handoff → Copy request**. Paste it into your assistant. Try this note on the demo character.
 
    > Change the teal hood and tunic to purple across every direction. Keep the red scarf and the timing. Give me the new revision ID and tell me which frames changed.

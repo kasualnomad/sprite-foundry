@@ -16,6 +16,7 @@ const staticFiles = {
   '/': 'web/index.html',
   '/app.js': 'web/app.js',
   '/library.js': 'web/library.js',
+  '/connection.js': 'web/connection.js',
   '/composer.js': 'web/composer.js',
   '/motion.js': 'web/motion.js',
   '/art.js': 'web/art.js',

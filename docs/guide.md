@@ -1,6 +1,6 @@
 # Sprite Foundry user guide
 
-[Download or run from source](../README.md) · [Draw](#make-an-asset) · [Animate](#animate-a-character) · [Export](#save-and-export) · [Automation](#headless-workflows) · [Development](#development)
+[Download or run from source](../README.md) · [Draw](#make-an-asset) · [Animate](#animate-a-character) · [Export](#save-and-export) · [Automation](#headless-workflows) · [AI assistants](#connect-an-ai-assistant) · [Development](#development)
 
 ## Local setup
 
@@ -121,19 +121,65 @@ Every edit returns a new ID. Reuse that ID for the next step or branch from an e
 
 Use `node cli.js import path/to/source.json` or `node cli.js import path/to/sprite.png` to bring in an asset. `node cli.js export ID ./output` writes the standard PNG, JSON and editable source. Export commands expect unused filenames and avoid overwriting existing files.
 
-## Optional Codex integration
+## Connect an AI assistant
 
-For the desktop app use **Setup → Copy Codex TOML**. In a source checkout you can also register the local MCP server from PowerShell.
+[Claude Code](#claude-code) · [Antigravity](#antigravity) · [Codex](#codex) · [Headless setup](#connect-without-the-editor) · [Check the connection](#check-the-connection)
+
+Open **Setup** in the installation that holds your art. You only need one setup method per assistant. The desktop builds include the runtime. **Copy command** uses absolute paths and passes the editor's library and model folders to the assistant. Run commands in PowerShell on Windows or Terminal on macOS, outside the assistant. Both CLI commands register the server for your user across projects.
+
+### Claude Code
+
+1. Choose **Setup → Claude Code → Copy command**. Paste the command into your terminal and run it once.
+2. Run `claude mcp get sprite_foundry` to check for a connected server. Start a new Claude Code session from your game folder and open `/mcp`.
+3. For a registration private to one game, run the copied command from that game's root with `--scope local` in place of `--scope user`. Alternatively, **MCP JSON** works in the project's `.mcp.json` after you review and approve the server. Keep machine-specific paths out of shared commits.
+
+If you move the installation, check the old entry's scope with `claude mcp get sprite_foundry`. For a user entry, use `claude mcp remove --scope user sprite_foundry` before registering the new path. [Claude Code MCP reference](https://code.claude.com/docs/en/mcp)
+
+### Antigravity
+
+- **CLI** — Choose **Setup → Antigravity → Copy command**. Run the command, then `agy mcp list`. Start a fresh `agy` session and open `/mcp` to check the connection. Running the command again updates the entry.
+- **IDE** — Choose **Setup → MCP JSON → Copy MCP JSON**. In the agent panel open **… → MCP Servers → Manage MCP Servers → View raw config**. Add the server as described below, save, then refresh or restart the server.
+- **App** — Go to **Customizations → Installed → MCP Servers** and use **Copy Config File Path** to locate the active file. Merge the same JSON entry and restart the server from its menu.
+
+For CLI and IDE, the user file is `~/.gemini/config/mcp_config.json`. To limit it to a single project, use `.agents/mcp_config.json` in the game folder instead. If the file already contains servers, merge just `sprite_foundry` inside the existing `mcpServers` object. Use the entire copied JSON for a new file. Avoid duplicating the entry when the CLI and IDE share a config. [Antigravity MCP reference](https://antigravity.google/docs/mcp/)
+
+### Codex
+
+Choose **Setup → Codex → Copy Codex TOML**. Add the copied sections to `~/.codex/config.toml`, replacing the existing Sprite Foundry sections if present. Start a fresh Codex session and check `/mcp`.
+
+### Connect without the editor
+
+From a [source checkout](../README.md#run-from-source) with dependencies installed, run **one** of these commands in the Sprite Foundry directory. Each one registers the local MCP server, which starts on demand over stdio.
+
+**Windows PowerShell**
 
 ```powershell
+claude mcp add --scope user --transport stdio sprite_foundry -- node (Resolve-Path .\mcp.js).Path
+agy mcp add --type stdio sprite_foundry node (Resolve-Path .\mcp.js).Path
 codex mcp add sprite_foundry -- node (Resolve-Path .\mcp.js).Path
 ```
 
-Open a new Codex session and try this request.
+**macOS or Linux**
 
-> Use sprite_foundry to generate four turquoise potion icons with seed 317 and show me the options.
+```sh
+claude mcp add --scope user --transport stdio sprite_foundry -- node "$PWD/mcp.js"
+agy mcp add --type stdio sprite_foundry node "$PWD/mcp.js"
+codex mcp add sprite_foundry -- node "$PWD/mcp.js"
+```
 
-`make_sprite` returns previews and local folders. Use `list_sprites`, `view_sprite` and `edit_sprite` to work with saved versions. Only the Icon generator uses prompt text. Update the MCP path if you move the checkout.
+For a desktop ZIP, run `.\sprite-foundry.cmd doctor` on Windows or `./sprite-foundry doctor` on Mac. The `mcpServers` object in its output works in Claude Code's `.mcp.json` and Antigravity's `mcp_config.json`. Copy that object with its `mcpServers` key, including the executable, arguments and environment. Leave out the separate diagnostics. This also works with **Copy MCP JSON** in older desktop builds.
+
+### Check the connection
+
+Use **Setup → Copy test request** or paste this into any connected assistant. It requires no weights and leaves your library unchanged.
+
+> Use the sprite_foundry MCP server to call list_motions. Name three available actions. Do not create or edit any assets.
+
+Try a first handoff once you see available motions such as Run, Jump and Wave.
+
+> Use sprite_foundry to make a Tidepool Ranger, add a Run animation, validate it, and give me the latest revision ID.
+
+Search for that ID in **Library**. If it is missing, compare the library path shown by `doctor` with the assistant's `FOUNDRY_LIBRARY`. Copy setup from the same installation after moving folders or switching between the desktop app and a source checkout.
 
 ### Guide generation through MCP
 

@@ -210,7 +210,32 @@ try {
   await click('#setup')
   await p.waitForSelector('#body textarea')
   const config = JSON.parse(await p.inputValue('#body textarea'))
-  assert.equal(config.mcpServers.sprite_foundry.env.FOUNDRY_LIBRARY, folder)
+  const info = config.mcpServers.sprite_foundry
+  assert.equal(info.env.FOUNDRY_LIBRARY, folder)
+  // Avoid overwriting the user's clipboard during automated checks.
+  await p.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, 'writeText', {
+      value: async (value) => {
+        window.lastCopy = value
+      },
+    })
+  })
+  for (const [label, button, start] of [
+    ['Claude Code', 'Copy command', 'claude mcp add --scope user'],
+    ['Antigravity', 'Copy command', 'agy mcp add --type stdio'],
+    ['Codex', 'Copy Codex TOML', '[mcp_servers.sprite_foundry]'],
+    ['MCP JSON', 'Copy MCP JSON', '{'],
+  ]) {
+    await click('.assistantChoices button:has-text("' + label + '")')
+    const value = await p.inputValue('#body textarea')
+    assert.ok(value.startsWith(start))
+    assert.ok(value.includes('FOUNDRY_LIBRARY') && value.includes('FOUNDRY_MODELS'))
+    await click('#body button:has-text("' + button + '")')
+    assert.equal(await p.evaluate(() => window.lastCopy), value)
+    await click('#body button:has-text("Copy test request")')
+    assert.match(await p.evaluate(() => window.lastCopy), /list_motions/)
+  }
+  assert.deepEqual(JSON.parse(await p.inputValue('#body textarea')), config)
   await click('#close')
   await click('#library')
   await click('#body button:has-text("Fern Mage")')
@@ -250,7 +275,7 @@ try {
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   assert.deepEqual(errors, [])
   console.log(
-    'Chrome passed • playback, directions, editing, undo, palette, AI, tiles, library, import and ZIP',
+    'Chrome passed • playback, directions, editing, undo, palette, AI, tiles, assistant setup, library, import and ZIP',
   )
 } finally {
   await browser?.close()

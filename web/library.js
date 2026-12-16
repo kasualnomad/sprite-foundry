@@ -1,3 +1,5 @@
+import { assistantSetup } from './connection.js'
+
 const $ = (id) => document.getElementById(id)
 function el(parent, tag, text, cls) {
   const node = document.createElement(tag)
@@ -26,6 +28,66 @@ function copy(parent, label, value) {
     b.textContent = 'Copied'
     setTimeout(() => (b.textContent = label), 1800)
   })
+}
+function assistantPanel(body, config) {
+  const { shell, json, claude, antigravity, codex } = assistantSetup(config)
+  const test =
+    'Use the sprite_foundry MCP server to call list_motions. Name three available actions. Do not create or edit any assets.'
+  const choices = [
+    {
+      label: 'MCP JSON',
+      hint: 'Merge sprite_foundry into your client’s mcpServers object. Keep existing servers. Reconnect to use this library with the editor closed.',
+      value: json,
+      button: 'Copy MCP JSON',
+    },
+    {
+      label: 'Claude Code',
+      hint: `Run once in ${shell} to enable Sprite Foundry for all your projects. Start a new Claude Code session and check /mcp.`,
+      value: claude,
+      button: 'Copy command',
+    },
+    {
+      label: 'Antigravity',
+      hint: `Run in ${shell} for all projects, then check /mcp in agy. For the IDE, use MCP JSON and merge the server under Manage MCP Servers → View raw config.`,
+      value: antigravity,
+      button: 'Copy command',
+    },
+    {
+      label: 'Codex',
+      hint: 'Add this server to ~/.codex/config.toml or update its existing entry. Open a new Codex session and check /mcp.',
+      value: codex,
+      button: 'Copy Codex TOML',
+    },
+  ]
+  el(body, 'h3', 'Connect an AI assistant')
+  const tabs = el(body, 'div', null, 'assistantChoices')
+  tabs.setAttribute('role', 'group')
+  tabs.setAttribute('aria-label', 'Assistant setup')
+  const hint = el(body, 'p', null, 'assistantHint')
+  hint.setAttribute('aria-live', 'polite')
+  const field = el(body, 'textarea')
+  field.rows = 4
+  field.readOnly = true
+  field.setAttribute('aria-label', 'MCP connection')
+  const buttons = el(body, 'div', null, 'line')
+  function select(choice) {
+    for (const tab of tabs.children) {
+      const selected = tab.textContent === choice.label
+      tab.classList.toggle('on', selected)
+      tab.setAttribute('aria-pressed', String(selected))
+    }
+    hint.textContent = choice.hint
+    field.value = choice.value
+    field.scrollTop = 0
+    buttons.replaceChildren()
+    copy(buttons, choice.button, choice.value)
+    copy(buttons, 'Copy test request', test)
+  }
+  for (const choice of choices) {
+    const tab = el(tabs, 'button', choice.label)
+    tab.onclick = () => select(choice)
+  }
+  select(choices[0])
 }
 function origin(v) {
   return { editor: 'Editor', mcp: 'MCP', cli: 'CLI' }[v.via] || 'Local'
@@ -224,31 +286,7 @@ export function libraryUI({ modal, api, open, save, modelsChanged }) {
             }
           })
       }
-      el(body, 'h3', 'Connect an AI assistant')
-      el(
-        body,
-        'p',
-        'Use this local MCP configuration in your client. Both tools will share the same library and installed models.',
-      )
-      const info = config.mcpServers.sprite_foundry
-      const json = JSON.stringify(config, null, 2)
-      const toml =
-        '[mcp_servers.sprite_foundry]\ncommand = ' +
-        JSON.stringify(info.command) +
-        '\nargs = ' +
-        JSON.stringify(info.args) +
-        '\n\n[mcp_servers.sprite_foundry.env]\n' +
-        Object.entries(info.env)
-          .map(([k, v]) => k + ' = ' + JSON.stringify(v))
-          .join('\n')
-      const field = el(body, 'textarea')
-      field.value = json
-      field.rows = 6
-      field.readOnly = true
-      field.setAttribute('aria-label', 'MCP connection')
-      const buttons = el(body, 'div', null, 'line')
-      copy(buttons, 'Copy MCP JSON', json)
-      copy(buttons, 'Copy Codex TOML', toml)
+      assistantPanel(body, config)
     } catch (e) {
       el(body, 'p', e.message, 'error')
     }
