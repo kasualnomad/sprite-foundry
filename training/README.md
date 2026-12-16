@@ -2,6 +2,8 @@
 
 Can a small change to the 32×32 output weights make generated inventory art more usable? This experiment fits 1,544 parameters on a frozen, locally installed [LiliPixel V1](https://huggingface.co/Pinkstack/LiliPixel-V1-190M) transformer. Only the source experiment can load its adapters. Running Sprite Foundry normally uses the original weights.
 
+The [500-sprite Windows GPU benchmark](gpu/README.md) measures training time and memory use when adapting four attention blocks. The findings below cover the earlier output-layer pilot.
+
 ## Pilot findings
 
 The released model stays in place. A smaller prediction error did not reliably translate to more usable art.

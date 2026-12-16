@@ -22,7 +22,7 @@ function doubled(data, shape) {
 export function installed() {
   return Object.keys(hashes).every((f) => existsSync(file(f)))
 }
-async function init() {
+async function init(textOnly = false) {
   if (!installed()) throw Error('Install the optional 32/64 px model with npm run models:large.')
   if (typeof Float16Array === 'undefined') throw Error('Large sprites require Node.js 24 or newer.')
   const tokenizer = new Tokenizer(json('tokenizer.json'), json('tokenizer_config.json'))
@@ -45,6 +45,7 @@ async function init() {
       ...(ep === 'dml' ? { enableMemPattern: false, executionMode: 'sequential' } : {}),
     })
   const encoder = await session('text_encoder')
+  if (textOnly) return { tokenizer, encoder }
   const device = process.env.FOUNDRY_DEVICE ?? (process.platform === 'win32' ? 'dml' : 'cpu')
   let model
   try {
@@ -86,6 +87,15 @@ async function encode({ tokenizer, encoder }, prompt) {
     txt_feats: doubled(feats.data, [96, 2048]),
     txt_mask: doubled(mask, [96]),
     drop: float([0, 1], [2]),
+  }
+}
+
+// Offline training can cache captions without loading the image transformer.
+export async function createCaptionEncoder() {
+  const runtime = await init(true)
+  return async (prompt) => {
+    const { txt_feats, txt_mask } = await encode(runtime, prompt + ', transparent background')
+    return { features: txt_feats.data.slice(0, 96 * 2048), mask: txt_mask.data.slice(0, 96) }
   }
 }
 
