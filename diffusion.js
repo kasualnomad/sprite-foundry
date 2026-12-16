@@ -1,9 +1,10 @@
 import * as ort from 'onnxruntime-node'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { models, appDir } from './paths.js'
 import { ClipTokenizer, PixelArt } from './models/pixelart.js'
 
-const file = (name) => fileURLToPath(new URL('./models/' + name, import.meta.url))
+const file = (name) => join(name.endsWith('.onnx') ? models : join(appDir, 'models'), name)
 const session = (name) =>
   ort.InferenceSession.create(file(name), {
     executionProviders: ['cpu'],
@@ -23,6 +24,9 @@ async function init() {
 }
 let engine
 export async function sample(prompt, seed, n = 4, steps = 24, onStep) {
-  engine ??= init()
+  engine ??= init().catch((e) => {
+    engine = null
+    throw e
+  })
   return (await engine).sample(prompt, { seed, n, steps, cfg: 1.65, onStep })
 }

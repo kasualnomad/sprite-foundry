@@ -945,3 +945,151 @@ article {
 #modelHint code {
   color: var(--gold);
 }
+dialog.wideModal {
+  width: 630px;
+}
+#body .revision {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 0;
+}
+#body .pick {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  gap: 16px;
+  background: transparent;
+  border-color: transparent;
+  padding: 8px;
+}
+#body .pick:hover {
+  background: var(--box);
+  border-color: var(--edge);
+}
+.pick img,
+.compare canvas {
+  image-rendering: pixelated;
+  background-color: var(--base);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+}
+.pick img {
+  width: 68px;
+  height: 68px;
+  flex: none;
+}
+.pick div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#body .revision p {
+  font-size: 12px;
+  color: var(--dim);
+  margin: 3px 0;
+}
+.note {
+  font-size: 13px;
+  color: #ffe4bc;
+}
+#body .side button {
+  width: 100%;
+  margin: 2px 0;
+  display: block;
+  font-size: 12px;
+  text-align: center;
+}
+.side {
+  width: 90px;
+}
+#dialog input,
+#dialog textarea {
+  width: 100%;
+  margin-top: 12px;
+}
+#body h3 {
+  margin: 18px 0 6px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#body .error {
+  color: #ff99a0;
+}
+#body .installed {
+  color: #8ae0c1;
+}
+#body .modelPanel .line {
+  justify-content: space-between;
+  min-height: 45px;
+  border-bottom: 1px solid var(--edge);
+  font-size: 13px;
+}
+#body .line button {
+  width: auto;
+  justify-content: center;
+  flex: 1;
+}
+#body .modelPanel button {
+  flex: none;
+  margin: 4px 0;
+}
+#body .compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  text-align: center;
+  margin-top: 12px;
+}
+.compare canvas {
+  padding: 6px;
+  width: 100%;
+}
+#body select {
+  max-width: 100%;
+}
+#body textarea[readonly] {
+  font: 12px/1.5 monospace;
+}
+@media (max-width: 1000px) {
+  header {
+    gap: 3px;
+    padding: 0 8px;
+  }
+  header button {
+    padding: 8px;
+  }
+  .local {
+    display: none;
+  }
+}
+@media (max-width: 790px) {
+  .brand {
+    font-size: 16px;
+  }
+  header button {
+    font-size: 12px;
+    gap: 3px;
+    padding: 7px 5px;
+  }
+}
+@media (max-width: 680px) {
+  header .brand {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+  header button .icon {
+    display: none;
+  }
+  .pick img {
+    width: 42px;
+    height: 42px;
+  }
+  #body .pick {
+    gap: 6px;
+    padding: 0;
+  }
+  #body .line {
+    flex-wrap: wrap;
+  }
+}

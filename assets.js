@@ -5,7 +5,7 @@ import { zipSync, strToU8 } from 'fflate'
 import { mkdir, readFile, writeFile, readdir } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { library } from './paths.js'
 import { rgb, colors, actor, terrain, styles, palette, dirs } from './web/art.js'
 import { prepareReference, finishIcon } from './reference.js'
 import { controls, timing, offsetY } from './web/motion.js'
@@ -34,8 +34,7 @@ export const clipSchema = z
       ),
     'Start at frame zero and use increasing key indices below the frame count.',
   )
-export const root =
-  process.env.FOUNDRY_LIBRARY || fileURLToPath(new URL('./library/', import.meta.url))
+export const root = library
 const seed = z.number().int().min(0).max(2147483647)
 const style = z.enum(Object.keys(styles))
 export const color = z.string().regex(/^#[0-9a-f]{6}$/i)
@@ -290,7 +289,9 @@ export function pack(asset) {
   )
 }
 export const idSchema = z.uuid()
-export async function save(input, base = root) {
+export async function save(input, base = root, { parentId, via = 'editor', note } = {}) {
+  if (parentId) await readFile(join(base, idSchema.parse(parentId), 'info.json'))
+  if (note) note = z.string().trim().max(240).parse(note)
   const asset = schema.parse(input),
     id = randomUUID(),
     folder = join(base, id)
@@ -299,7 +300,16 @@ export async function save(input, base = root) {
   await writeFile(join(folder, 'sheet.png'), png)
   await writeFile(join(folder, 'sheet.json'), JSON.stringify(json, null, 2))
   await writeFile(join(folder, 'source.json'), JSON.stringify(asset))
-  const info = { id, name: asset.name, kind: asset.kind, date: new Date().toISOString(), folder }
+  const info = {
+    id,
+    name: asset.name,
+    kind: asset.kind,
+    date: new Date().toISOString(),
+    folder,
+    via,
+    parentId,
+    note,
+  }
   await writeFile(join(folder, 'info.json'), JSON.stringify(info))
   return info
 }

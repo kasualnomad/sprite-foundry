@@ -1,15 +1,21 @@
 import http from 'node:http'
+import { connection } from './paths.js'
+import { install, modelStatus } from './models/manage.js'
+import { godotZip } from './godot.js'
+import { history, changes } from './revisions.js'
+import { render } from './assets.js'
 import { strip } from './animation.js'
 import { zipSync, strToU8 } from 'fflate'
 import { readFile } from 'node:fs/promises'
 import { execFile } from 'node:child_process'
 import { generate, pack, schema, save, load, list } from './assets.js'
-const port = Number(process.env.FOUNDRY_PORT || 4317),
-  host = '127.0.0.1',
+const host = '127.0.0.1'
+let port = Number(process.env.FOUNDRY_PORT || 4317),
   base = 'http://' + host + ':' + port
 const staticFiles = {
   '/': 'web/index.html',
   '/app.js': 'web/app.js',
+  '/library.js': 'web/library.js',
   '/composer.js': 'web/composer.js',
   '/motion.js': 'web/motion.js',
   '/art.js': 'web/art.js',
@@ -24,7 +30,15 @@ const mime = {
   woff2: 'font/woff2',
 }
 const open = () => {
-  if (process.argv.includes('--open')) execFile('explorer.exe', [base])
+  if (process.argv.includes('--open'))
+    execFile(
+      process.platform === 'win32'
+        ? 'explorer.exe'
+        : process.platform === 'darwin'
+          ? 'open'
+          : 'xdg-open',
+      [base],
+    )
 }
 const server = http.createServer(async (req, res) => {
   function send(data, type = 'application/json', status = 200) {
@@ -45,9 +59,20 @@ const server = http.createServer(async (req, res) => {
       return send({}, 'application/json', 403)
     const path = req.url.split('?')[0]
     if (req.method === 'GET') {
-      if (path === '/models') {
-        const { installed } = await import('./highres.js')
-        return send({ large: installed() })
+      if (path === '/models') return send(modelStatus())
+      if (path === '/connection') return send({ mcpServers: { sprite_foundry: connection() } })
+      if (path.startsWith('/history/')) return send(await history(path.slice(9)))
+      if (path.startsWith('/thumb/')) {
+        const a = await load(path.slice(7))
+        const pixels = a.tracks[0].frames[0]
+        return send(
+          render({
+            ...a,
+            kind: 'Import',
+            tracks: [{ action: 'Preview', dir: '', frames: [pixels] }],
+          }).png,
+          'image/png',
+        )
       }
       if (path === '/library') return send(await list())
       if (path.startsWith('/library/')) return send(await load(path.slice(9)))
@@ -87,7 +112,13 @@ const server = http.createServer(async (req, res) => {
       }
       if (path === '/generate') return send(await generate(data))
       if (path === '/validate') return send(schema.parse(data))
-      if (path === '/save') return send(await save(data))
+      if (path === '/save')
+        return send(
+          await save(data.asset ?? data, undefined, { parentId: data.parentId, note: data.note }),
+        )
+      if (path === '/changes') return send(await changes(data.before, data.after))
+      if (path === '/godot') return send(godotZip(schema.parse(data)), 'application/zip')
+      if (path === '/install') return send(await install(data.key))
       if (path === '/strip') {
         const { png, json } = strip(schema.parse(data.asset), data.action, data.dir)
         return send(
@@ -110,7 +141,11 @@ server.on('error', (e) => {
     open()
   } else throw e
 })
+if (process.send) process.once('disconnect', () => process.exit(0))
 server.listen(port, host, () => {
+  port = server.address().port
+  base = 'http://' + host + ':' + port
+  process.send?.({ url: base })
   console.log('Sprite Foundry • ' + base)
   open()
 })

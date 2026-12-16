@@ -4,10 +4,11 @@ import hashes from './models/lili.json' with { type: 'json' }
 import { Tokenizer } from '@huggingface/tokenizers'
 import * as ort from 'onnxruntime-node'
 import { readFileSync, openSync, readSync, closeSync, existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { models } from './paths.js'
 import { randn } from './models/pixelart.js'
 
-const file = (name) => fileURLToPath(new URL('./models/lili.local/' + name, import.meta.url))
+const file = (name) => join(models, 'lili.local', name)
 const json = (name) => JSON.parse(readFileSync(file(name), 'utf8'))
 const float = (data, shape) => new ort.Tensor('float32', data, shape)
 const long = (data, shape) => new ort.Tensor('int64', BigInt64Array.from(data, BigInt), shape)

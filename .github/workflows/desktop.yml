@@ -1,0 +1,36 @@
+name: Desktop builds
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x64
+          - os: macos-15
+            platform: macos-arm64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run desktop:build
+      - run: node scripts/smoke-desktop.js
+      - if: runner.os == 'macOS'
+        run: ditto -c -k --sequesterRsrc --keepParent 'dist/Sprite Foundry-darwin-arm64' Sprite-Foundry-macos-arm64.zip
+      - if: runner.os == 'Windows'
+        run: 7z a -tzip Sprite-Foundry-windows-x64.zip '.\dist\Sprite Foundry-win32-x64'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: Sprite-Foundry-*.zip
+          retention-days: 7

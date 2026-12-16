@@ -1,0 +1,7 @@
+{
+  "clip_merges.txt": "d308b7377a8ceaa9707a21614fe8c831b9196e197b7aeb69833359362907af02",
+  "clip_text.onnx": "99e0e6ea1929a1b4986905a75512a0d26a25eba89818b2af5640adc91e175585",
+  "config.json": "3d58aeabb62e5e7a05f55cd4c63469ccfa897f6b1b5bcf7823dffd6b43103c7d",
+  "pixelart.js": "edaf845ef02087b82a7d7285b8e95b9efaac1d5b328502fe84f7f895fb1715b7",
+  "unet_large.onnx": "6beb72b411f82529d923ea6166f29ec92ae9929b27fea5bf00f44005fdf5671e"
+}

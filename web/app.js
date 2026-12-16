@@ -1,3 +1,4 @@
+import { libraryUI } from './library.js'
 import { actor, terrain, styles, palette, colors, reduceColors, fill, hex } from './art.js'
 import { timing, offsetY, advance, installClip } from './motion.js'
 import { openComposer } from './composer.js'
@@ -36,7 +37,7 @@ async function api(path, data) {
       : {},
   )
   if (!res.ok) throw Error((await res.json()).error || 'Request failed')
-  return path === 'pack' || path === 'strip' ? res.blob() : res.json()
+  return ['pack', 'strip', 'godot'].includes(path) ? res.blob() : res.json()
 }
 function draw(frame, n, canvas = document.createElement('canvas')) {
   canvas.width = canvas.height = n
@@ -89,6 +90,7 @@ const gem = [
   '............',
 ]
 let asset = actor(),
+  revision = undefined,
   row = 1,
   index = 1,
   playing = true,
@@ -108,7 +110,7 @@ const track = () => asset.tracks[row],
 const toggle = (id, n) => [...$(id).children].forEach((b, i) => b.classList.toggle('on', i === n))
 const isClip = () => asset.kind !== 'Tiles' && track().frames.length > 1
 function snapshot() {
-  return { asset: structuredClone(asset), row, index }
+  return { asset: structuredClone(asset), row, index, revision }
 }
 function remember() {
   history.push(snapshot())
@@ -134,6 +136,7 @@ function restore(a, b) {
   b.push(snapshot())
   const item = a.pop()
   asset = item.asset
+  revision = item.revision
   row = item.row
   index = item.index
   playing = false
@@ -141,10 +144,11 @@ function restore(a, b) {
 }
 $('undo').onclick = () => restore(history, future)
 $('redo').onclick = () => restore(future, history)
-function use(a, keepVariants = false) {
+function use(a, keepVariants = false, id) {
   if (!keepVariants) variants = []
   remember()
   asset = a
+  revision = id
   row = 0
   index = 0
   zoom = 0
@@ -165,6 +169,7 @@ function use(a, keepVariants = false) {
 let resolution = 16,
   reference = null,
   largeReady = null,
+  smallReady = null,
   request
 const help = {
   palette: 'Use only colors from this frame.',
@@ -203,7 +208,8 @@ function settings() {
   $('mascotLabel').hidden = !shaded() || guided || scaling()
   $('compareLabel').hidden = !shaded() || !!reference
   $('prompt').hidden = $('seedBox').hidden = scaling()
-  $('modelHint').hidden = resolution === 16 || largeReady !== false || scaling()
+  const missing = !scaling() && (resolution === 16 ? smallReady : largeReady) === false
+  $('modelHint').hidden = !missing
   if (!request && mode === 'Icon')
     $('engine').textContent = scaling()
       ? 'Pixel scaling · ' + resolution + ' × ' + resolution
@@ -213,21 +219,15 @@ function settings() {
           ? '4 ranked seeds · about 4× longer'
           : 'Local AI · 1 sprite · ' + resolution + ' × ' + resolution
   $('styleBox').hidden = mode === 'Icon' && !useStyle()
-  if (!request)
-    $('generate').disabled =
-      mode === 'Icon' && !scaling() && resolution > 16 && largeReady === false
+  if (!request) $('generate').disabled = mode === 'Icon' && missing
 }
 for (const b of $('resolutions').children)
   b.onclick = () => {
     resolution = Number(b.dataset.n)
     controls()
-    if (resolution !== 16)
-      api('models')
-        .then((m) => {
-          largeReady = m.large
-          settings()
-        })
-        .catch((e) => toast(e.message))
+    api('models')
+      .then(modelsChanged)
+      .catch((e) => toast(e.message))
   }
 for (const key of ['refMode', 'match', 'polish', 'transparent', 'compare'])
   $(key).onchange = settings
@@ -741,42 +741,36 @@ function tick(t) {
   }
   requestAnimationFrame(tick)
 }
-function modal(title) {
+function modal(title, cls = '') {
+  $('dialog').className = cls
   $('title').textContent = title
   $('body').replaceChildren()
   $('dialog').showModal()
 }
 $('close').onclick = () => $('dialog').close()
+async function saveRevision(note) {
+  const savedAsset = asset
+  const info = await api('save', { asset, parentId: revision, note })
+  if (asset === savedAsset) revision = info.id
+  return info
+}
 $('save').onclick = async () => {
   try {
-    await api('save', asset)
+    await saveRevision()
     toast('Saved a new version in Library')
   } catch (e) {
     toast(e.message)
   }
 }
-$('library').onclick = async () => {
-  try {
-    const saved = await api('library')
-    modal('Local library')
-    if (!saved.length) $('body').textContent = 'No saved assets yet. Use Save to keep a version.'
-    for (const entry of saved) {
-      const b = button('body', entry.name, async () => {
-        $('dialog').close()
-        try {
-          use(await api('library/' + entry.id))
-        } catch (e) {
-          toast(e.message)
-        }
-      })
-      const meta = document.createElement('small')
-      meta.textContent = entry.kind + ' · ' + new Date(entry.date).toLocaleDateString()
-      b.append(meta)
-    }
-  } catch (e) {
-    toast(e.message)
-  }
+function modelsChanged(status) {
+  smallReady = status.small
+  largeReady = status.large
+  settings()
 }
+libraryUI({ modal, api, open: (a, id) => use(a, false, id), save: saveRevision, modelsChanged })
+api('models')
+  .then(modelsChanged)
+  .catch((e) => toast(e.message))
 $('import').onclick = () => $('file').click()
 $('file').onchange = async () => {
   const file = $('file').files[0]
@@ -861,6 +855,18 @@ $('export').onclick = () => {
         'clapperboard',
       )
     }
+  if (asset.kind !== 'Tiles')
+    icon(
+      button('body', 'Godot 4 · AnimatedSprite2D scene (.zip)', async () => {
+        $('dialog').close()
+        try {
+          download(await api('godot', asset), '-godot.zip')
+        } catch (e) {
+          toast(e.message)
+        }
+      }),
+      'gamepad-2',
+    )
   for (const scale of [1, 8])
     icon(
       button('body', 'Current frame · ' + asset.size * scale + ' px (.png)', () => {

@@ -12,10 +12,12 @@
       <div class="brand"><canvas id="logo"></canvas>Sprite Foundry</div>
       <span class="local"><i></i> Local</span>
       <div class="spacer"></div>
+      <button id="setup" data-icon="settings-2">Setup</button>
       <button id="library" data-icon="library">Library</button>
       <button id="import" data-icon="image-plus">Import</button>
       <input type="file" hidden id="file" accept="image/png,application/json" />
       <b></b>
+      <button id="handoff" data-icon="git-branch">Handoff</button>
       <button id="save" data-icon="save">Save</button>
       <button id="export" class="primary" data-icon="download">Export</button>
     </header>
@@ -34,8 +36,8 @@
             ><button data-n="64">64 × 64</button>
           </div>
           <p id="modelHint" hidden>
-            Run <code>npm run models:large</code> in the project folder once to install the 32 and
-            64 px model (1.08 GB).
+            Open <strong>Setup</strong> to install the model for this size. You can scale a
+            reference without a model.
           </p>
           <textarea id="prompt" rows="3" maxlength="150">brass lantern with cyan glass</textarea>
           <div id="refBox">
