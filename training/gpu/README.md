@@ -1,5 +1,72 @@
 # Local DirectML training on Windows
 
+## Guide a character pose
+
+This is an opt-in headless workflow for Windows DirectML. It uses a [validated pose run](#pose-and-framing-experiment) at 25% adapter strength by default. After setup it runs locally, even after the training cache has been cleaned. The desktop app, MCP tools and regular CLI still use their existing models.
+
+Run from the checkout root in PowerShell. The last command opens a 32×32 transparent PNG. An agent can read the same JSON to get the output paths.
+
+```powershell
+$python = '.\training\gpu.local\venv\Scripts\python.exe'
+$poses = 'training/gpu.local/runs/POSE_RUN'
+$prompt = 'pixel art RPG character, red scout running left, side view'
+$art = & $python -B training/gpu/guided.py $poses --prompt $prompt --pose run-left --role scout --coat red --seed 309 | ConvertFrom-Json
+Invoke-Item $art.sprite
+```
+
+The [pixel layouts](rig.py) combine a head, torso, arms, feet and role-specific details on a shared baseline. Choose a pose explicitly. The prompt describes the desired rendering. For example, a back view has a backpack and the back of the head drawn into the layout.
+
+| Setting | Choices |
+| --- | --- |
+| `--pose` | `stand`, `wave`, `back`, `jump`, `walk-left`, `walk-right`, `run-left`, `run-right`, `crouch-left`, `crouch-right` |
+| `--role` | `scout`, `knight`, `healer`, `wizard`, `noble` |
+| `--coat`, `--accent`, `--hair` | `teal`, `green`, `blue`, `red`, `purple`, `gold`, `white`, `silver`, `brown`, `black`, `pink` |
+| `--skin` | Palette index from 0 through 3 |
+| `--strength` | LoRA scale from 0 through 1. Independent of the pose constraints |
+
+### Export a pose sheet
+
+```powershell
+$pack = & $python -B training/gpu/guided.py $poses --prompt 'pixel art RPG character, forest scout with a green hood and red scarf' --sheet --role scout --coat green --accent red --seed 145 | ConvertFrom-Json
+Invoke-Item $pack.sheet
+```
+
+Use `--sheet` in place of `--pose` to render ten still poses of one character with the same prompt and seed. This loads the model once. Import the transparent 320×32 strip as ten 32×32 cells, or take the individual PNGs from `frames/`. Read the pose names and pixel rectangles from `recipe.json` in sheet order. Standing feet land on row 29 counting from zero. The jump leaves three extra pixels below the feet. A walk or run animation needs additional in-between drawings. Check clothing and shading across frames before using them together.
+
+### Use your own drawing
+
+Edit a copy of `$art.guide` in a pixel editor or supply your own single-frame 32×32 PNG. Keep the background transparent. Each call saves a fresh folder, including the normalized guide, the raw result before finishing, the sprite and a JSON recipe with seed, prompt, model hashes and mask measurements.
+
+```powershell
+& $python -B training/gpu/guided.py $poses --prompt $prompt --layout $art.guide --seed 309
+& $python -B training/gpu/guided.py $poses --prompt $prompt --silhouette $art.guide --seed 309
+```
+
+- `--layout` uses the outline and color blocks. Mark eyes or other landmarks with dark ink (all three channels at most 48). This works well when direction must be unambiguous.
+- `--silhouette` discards foreground color, including eyes and costume details. It also accepts a grayscale mask with white as foreground. A symmetric silhouette can fit multiple views.
+- Alpha or mask values of 128 and above count as foreground. Include at least one foreground and one background pixel. Holes, detached parts and placement survive export. Built-in layouts leave two clear pixels on each side. A custom guide controls its own margins.
+
+### Compare pose guidance
+
+```powershell
+& $python -B training/gpu/guide_sweep.py $poses
+$review = 'training/gpu.local/runs/GUIDANCE_RUN'
+& $python -B training/gpu/guide_review.py $review
+Invoke-Item "$review/review.html"
+```
+
+The [sweep](guide_sweep.py) reuses the ten [pose prompts](review.json) and tests each original seed plus offsets of 10,000 and 20,000. Each set compares text, silhouette and color layout with the same initial noise, caption, adapter and 24 steps. Switch seed sets in the offline viewer to keep the selected character in view. Save any input or result as a native PNG. The folder also contains per-seed sheets, `consistency.png`, raw samples and `scores.json`.
+
+[Guidance](guide.py) acts during sampling without a new training pass. Before steps 2 through 24 it puts alpha and background on the path between the fixed initial noise and the requested mask. The layout mode also pulls foreground colors toward the drawing, easing that constraint as sampling progresses and holding dark ink more tightly. The final model update runs freely. The exported PNG pins the mask, smooths noise inside same-color layout regions and applies the editor's palette and lighting pass.
+
+Raw overlap measures intersection over union of the thresholded final prediction and requested silhouette **before** export. This tests spatial control. It cannot measure whether a face points in the right direction or how good the art looks.
+
+#### Results and limitations
+
+Across 90 local renders the average raw mask overlap was 62.5% for text alone and 100% for both guided methods. Both guided methods preserved all 30 target outlines before export. The drawings supply those shapes throughout sampling. In a visual review of the six requests for a back view, text and outline alone produced no convincing rear views. All six color-guided sprites showed the character's back. The left-facing walk and run also became recognizable with the colored layout.
+
+The presets strongly determine anatomy, proportions and accessories. Variation across seeds is mostly shading. Some features look flat or noisy, especially hair and helmets. This is a small, unblinded test with hand-authored layouts for the same prompts used in development. It shows a way to control placement and direction. The visual quality and consistency across poses still need work. The released generator remains unchanged.
+
 ## Pose and framing experiment
 
 Both recipes start from the same frozen transformer, train for one pass on 5,000 sprites and hold out 500. Use the environment and base transformer in [preparation](#prepare-another-checkout). From the repository root, run the following in PowerShell.
@@ -53,7 +120,7 @@ Each prompt used one fixed seed. The table counts sprites. Prior denotes the fro
 | Pose 75% | 0 | 24 | 1 |
 | Pose 100% | 0 | 25 | 0 |
 
-The new adapter at full strength gave the clearest borders. At 25% it retained more of the original character and prop detail in my review. At 50% the elf wizard cleared the edge, but the running wizard had a disconnected patch. Both back-view prompts still produced front or three-quarter views, and some characters asked to move left faced right. Keep the adapter experimental. A useful next test would give the model a pose silhouette and evaluate direction across multiple seeds.
+The new adapter at full strength gave the clearest borders. At 25% it retained more of the original character and prop detail in my review. At 50% the elf wizard cleared the edge, but the running wizard had a disconnected patch. Both back-view prompts still produced front or three-quarter views, and some characters asked to move left faced right. The [guided comparison](#compare-pose-guidance) follows up on these misses.
 
 ## Train 5000 characters
 

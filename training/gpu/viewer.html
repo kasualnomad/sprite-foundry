@@ -55,6 +55,11 @@ summary{cursor:pointer;font-weight:600;margin-top:20px}
 details p{font-size:13px}
 @media(max-width:940px){.canvas img{width:192px}.canvas{min-height:215px}.gallery{gap:7px;grid-template-columns:repeat(3,1fr)}article{padding:8px}.row{gap:4px}.thumbs{grid-template-columns:repeat(5,1fr)}}
 @media(max-width:760px){main{padding:14px}.gallery{grid-template-columns:1fr}.canvas img{width:224px}.prompt{padding:12px 0}.controls{gap:12px}.tools{gap:6px}button{padding:6px 10px}header .key{display:none}.thumbs{gap:5px}.thumbs button{font-size:11px}.thumbs img{width:48px}.prompt strong{font-size:14px}.count{font-size:11px}.stats{justify-content:space-around}.thumbs button{padding:5px 0}}
+.guidance .gallery{grid-template-columns:repeat(4,minmax(0,1fr))}
+.guidance .canvas img{width:192px}
+.guidance .canvas{min-height:216px}
+@media(max-width:1070px){.guidance .gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.guidance .gallery{grid-template-columns:1fr}.guidance table{font-size:12px}.guidance td,.guidance th{padding:7px 3px}}
 </style>
 <main>
 <header>
@@ -86,8 +91,17 @@ details p{font-size:13px}
 const data=JSON.parse(document.getElementById('results').textContent)
 const get=id=>document.getElementById(id)
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node}
-const sets={poses:'Poses',outfits:'Outfits',controls:'Controls'}
-let group='poses',level=25,index=0
+const sets=data.guidance?{set1:'Seed set 1',set2:'Seed set 2',set3:'Seed set 3'}:{poses:'Poses',outfits:'Outfits',controls:'Controls'}
+let group=Object.keys(sets)[0],level=25,index=0
+if(data.guidance){
+  document.body.classList.add('guidance')
+  document.querySelector('h1').textContent='Pose guidance'
+  document.querySelector('main > p').textContent='Compare the same prompt and noise with a silhouette or a color layout. Switch seed sets to test consistency.'
+  get('levels').parentElement.remove()
+  document.querySelector('summary').textContent='30 samples per method · 10 poses × 3 seeds'
+  document.querySelector('thead').innerHTML='<tr><th>Method</th><th>Raw overlap</th><th>Exact masks</th><th>2 px clear</th></tr>'
+  document.querySelector('details p').textContent='Raw overlap is mean silhouette intersection over union after the last sampling step. Exact masks count pixel-perfect matches at that point. Guided PNGs then lock the outline. Check eyes, clothing and facing direction by eye. The input drawing supplies the pose.'
+}
 function select(parent,labels,current,change){
   const focused=parent.contains(document.activeElement)
   parent.replaceChildren()
@@ -107,13 +121,13 @@ function picture(name,i){
 }
 function start(){let k=0;for(const [name,list] of Object.entries(data.cases)){if(group===name)return k;k+=list.length}}
 function render(){
-  select(get('groups'),sets,group,k=>{group=k;index=0})
-  select(get('levels'),{25:'25%',50:'50%',75:'75%',100:'100%'},level,k=>level=Number(k))
-  const models={'Base':'Base model'}
-  if(data.images['Prior 25%']){
+  select(get('groups'),sets,group,k=>{group=k;if(!data.guidance)index=0})
+  if(!data.guidance)select(get('levels'),{25:'25%',50:'50%',75:'75%',100:'100%'},level,k=>level=Number(k))
+  const models=data.guidance?Object.fromEntries(Object.keys(data.images).map(name=>[name,name])):{'Base':'Base model'}
+  if(!data.guidance && data.images['Prior 25%']){
     models['Prior '+level+'%']='Prior · '+level+'%'
     models['Pose '+level+'%']='New poses · '+level+'%'
-  }else models['LoRA '+level+'%']='Adapter · '+level+'%'
+  }else if(!data.guidance)models['LoRA '+level+'%']='Adapter · '+level+'%'
   const names=Object.keys(models),offset=start(),i=offset+index
   const [prompt,seed]=data.cases[group][index]
   get('description').textContent=prompt
@@ -137,7 +151,9 @@ function render(){
     stats.append(margin,loose)
     card.append(heading,art,stats);gallery.append(card)
     const row=el('tr'),a=data.counts.total[key]
-    for(const v of [title,a.edge,a.clear_two,a.disconnected])row.append(el('td',v))
+    if(data.guidance && a.raw_exact===undefined)continue
+    const cells=data.guidance?[title,(a.raw_mean_iou*100).toFixed(1)+'%',a.raw_exact,a.clear_two]:[title,a.edge,a.clear_two,a.disconnected]
+    for(const v of cells)row.append(el('td',v))
     totals.append(row)
   }
 }

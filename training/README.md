@@ -2,6 +2,8 @@
 
 Can a small change to the 32×32 output weights make generated inventory art more usable? This experiment fits 1,544 parameters on a frozen, locally installed [LiliPixel V1](https://huggingface.co/Pinkstack/LiliPixel-V1-190M) transformer. Only the source experiment can load its adapters. Running Sprite Foundry normally uses the original weights.
 
+Use [pose guidance](gpu/README.md#guide-a-character-pose) to generate a transparent 32×32 character from a pose preset, an artist's color layout or a silhouette. The Windows research command prints JSON paths for headless use.
+
 The [pose and framing experiment](gpu/README.md#pose-and-framing-experiment) tests ten poses and four adapter strengths. Its offline viewer lets you inspect each prompt and save the 32×32 results.
 
 Use the [5,000-character training guide](gpu/README.md#train-5000-characters) to fit an adapter, validate it and release the space used by its input cache.

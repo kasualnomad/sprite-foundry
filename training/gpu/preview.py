@@ -15,12 +15,16 @@ from train import preview_indices
 
 
 @torch.no_grad()
-def sample(net, features, mask, seed):
+def sample(net, features, mask, seed, guide=None):
     device = net.device
     drop = torch.tensor([0.0, 1.0]).reshape(2, 1, 1).to(device)
     rng = torch.Generator().manual_seed(seed)
     x = torch.randn(1, 1024, 4, generator=rng).to(device)
+    if guide is not None:
+        project = guide.bind(x.clone())
     for step in range(24):
+        if guide is not None and step:
+            x = project(x, step / 24)
         t = torch.full((2,), 1 - step / 24)
         vel = net(x.repeat(2, 1, 1), t, features, mask, drop)
         x -= (3 * vel[:1] - 2 * vel[1:]) / 24

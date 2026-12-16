@@ -78,7 +78,11 @@ def samples(folder, cases):
             raise ValueError("Changed raw result")
         levels.append(base64.b64encode(file.read_bytes()).decode())
     prompts = sum(cases.values(), [])
-    data = json.dumps(dict(cases=prompts, levels=levels)).encode()
+    return finish(prompts, levels)
+
+
+def finish(prompts, levels, keep_mask=False):
+    data = json.dumps(dict(cases=prompts, levels=levels, keepMask=keep_mask)).encode()
     output = subprocess.run(
         ["node", HERE / "finish-sweep.js"], input=data, stdout=subprocess.PIPE, check=True
     )
@@ -96,12 +100,12 @@ def font(size):
     return ImageFont.load_default(size)
 
 
-def board(dest, title, labels, variants, start):
+def board(dest, title, labels, variants, start, header="LoRA strength"):
     size = 112
     canvas = Image.new("RGB", (148 + size * len(labels), 86 + size * len(variants)), "#12161e")
     pen = ImageDraw.Draw(canvas)
     pen.text((20, 14), title, fill="#f8f4eb", font=font(22))
-    pen.text((20, 53), "LoRA strength", fill="#96a8bf", font=font(15))
+    pen.text((20, 53), header, fill="#96a8bf", font=font(15))
     for i, label in enumerate(labels):
         pen.text(
             (136 + size * i + size // 2, 62), label, anchor="mm", fill="#c4cfdf", font=font(16)

@@ -49,10 +49,10 @@ def encode(prompts):
     return np.frombuffer(result.stdout, dtype="<f4").reshape(len(prompts), 96 * 2049)
 
 
-def predict(net, caption, seed):
+def predict(net, caption, seed, guide=None):
     pair = torch.tensor(caption).repeat(2, 1).to(net.device)
     features = pair[:, : 96 * 2048].contiguous().reshape(2, 96, 2048)
-    return sample(net, features, pair[:, 96 * 2048 :].contiguous(), seed)
+    return sample(net, features, pair[:, 96 * 2048 :].contiguous(), seed, guide)
 
 
 @torch.no_grad()
