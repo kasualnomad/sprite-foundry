@@ -3,13 +3,16 @@ import { createCaptionEncoder, createDenoiser } from '../../highres.js'
 import { randn } from '../../models/pixelart.js'
 import { createHash } from 'node:crypto'
 import { writeFileSync, readFileSync, openSync, writeSync, closeSync } from 'node:fs'
-const path = (name) => new URL('../gpu.local/' + name, import.meta.url)
-const file = readFileSync(path('workload.json'))
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+const folder = process.argv[2] || fileURLToPath(new URL('../gpu.local/', import.meta.url))
+const path = (name) => join(folder, process.argv[2] ? 'cache' : '', name)
+const file = readFileSync(join(folder, 'workload.json'))
 const rows = JSON.parse(file)
 const start = performance.now()
 const toBytes = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength)
 const encode = await createCaptionEncoder()
-const fd = openSync(path('captions.f32'), 'w')
+const fd = openSync(path('captions.f32'), process.argv[2] ? 'wx' : 'w')
 try {
   for (const [i, row] of rows.entries()) {
     const { features, mask } = await encode(row.prompt)
@@ -23,7 +26,10 @@ try {
 const seconds = (performance.now() - start) / 1000
 writeFileSync(
   path('captions.json'),
-  JSON.stringify({ seconds, sha256: createHash('sha256').update(file).digest('hex') }),
+  JSON.stringify({
+    seconds,
+    sha256: createHash('sha256').update(file).digest('hex'),
+  }),
 )
 console.log('Captions', rows.length, 'seconds', seconds)
 // Compare the unmodified PyTorch port to our existing sampler at one timestep.

@@ -14,6 +14,7 @@ import torch
 import torch_directml as dml
 from safetensors.torch import save_file, load_file
 
+from characters import COUNTS
 from network import SpriteTransformer
 from prepare import ROOT, SOURCES, SEED, digest
 
@@ -52,20 +53,25 @@ def gpu(name):
 
 
 class Workload:
-    def __init__(self):
-        self.key = digest(ROOT / "workload.json")
-        self.rows = json.loads((ROOT / "workload.json").read_text())
-        self.encoding = json.loads((ROOT / "captions.json").read_text())
+    def __init__(self, job=None):
+        folder = job or ROOT
+        self.cache = job/"cache" if job else ROOT
+        self.key = digest(folder / "workload.json")
+        self.rows = json.loads((folder / "workload.json").read_text())
+        self.encoding = json.loads((self.cache / "captions.json").read_text())
         if self.encoding["sha256"] != self.key:
             raise ValueError("Regenerate caption features for this workload")
         self.splits = {}
-        for split, count in [("train", 500), ("val", 50)]:
+        counts = COUNTS if job else {"train":500, "val":50}
+        if len(self.rows) != sum(counts.values()):
+            raise ValueError("Unexpected workload size")
+        for split, count in counts.items():
             ids = [k for k,r in enumerate(self.rows) if r["split"] == split]
             if len(ids) != count:
                 raise ValueError("Incomplete split")
             self.splits[split] = np.array(ids)
-        self.pixels = np.load(ROOT / "pixels.npy", allow_pickle=False)
-        self.features = np.memmap(ROOT / "captions.f32", mode="r", dtype="<f4",
+        self.pixels = np.load(self.cache / "pixels.npy", allow_pickle=False)
+        self.features = np.memmap(self.cache / "captions.f32", mode="r", dtype="<f4",
                                   shape=(len(self.rows), 96*2049))
 
     def caption(self, ids, device):
@@ -85,7 +91,7 @@ class Workload:
 
 @torch.no_grad()
 def parity(net, data):
-    pair = torch.from_numpy(np.fromfile(ROOT/"parity.f32", "<f4")).reshape(2,1,1024,4)
+    pair = torch.from_numpy(np.fromfile(data.cache/"parity.f32", "<f4")).reshape(2,1,1024,4)
     pred = net(pair[0].to(net.device),torch.tensor([0.45]), *data.caption([0],net.device),
                torch.zeros(1,1,1,device=net.device)).cpu()
     error = (pred-pair[1]).abs()
@@ -120,17 +126,20 @@ def report(path, stats):
     temp.replace(path)
 
 
-def run(name, epochs, microbatch, stock):
+def run(name, epochs, microbatch, stock, job=None):
     start = time.perf_counter()
     idx, device = gpu(name)
     torch.manual_seed(SEED)
     torch.set_num_threads(4)
-    data = Workload()
+    data = Workload(job)
     base = ROOT / "base.safetensors"
     if digest(base) != SOURCES[base.name]:
         raise ValueError("Base weights failed SHA-256 check")
-    folder = ROOT / "runs" / (datetime.now().strftime("%Y%m%d-%H%M%S-")+str(os.getpid()))
-    folder.mkdir(parents=True)
+    folder = job or ROOT / "runs" / (datetime.now().strftime("%Y%m%d-%H%M%S-")+str(os.getpid()))
+    if job is None:
+        folder.mkdir(parents=True)
+    elif (job/"run.json").exists():
+        raise FileExistsError("Use a fresh directory for each run")
     print("Run",folder.name,"pid",os.getpid(),"device",name,device,flush=True)
     net = SpriteTransformer(base, device, layers=4, rank=4)
     test = parity(net,data)
@@ -145,7 +154,9 @@ def run(name, epochs, microbatch, stock):
     print("Validation baseline",baseline,flush=True)
     result = dict(device=name,index=idx,python=platform.python_version(),torch=torch.__version__,
                   directml=version("torch-directml"),pid=os.getpid(),batch=BATCH,lr=LR,
-                  microbatch=microbatch,optimizer=type(opt).__name__,seed=SEED,rows=500,validation_rows=50,workload=data.key,trainable=count,
+                  microbatch=microbatch,optimizer=type(opt).__name__,seed=SEED,
+                  dataset="characters" if job else "icons", workload=data.key,
+                  rows=len(data.splits["train"]), validation_rows=len(data.splits["val"]),trainable=count,
                   parity=test,validation_before=baseline,caption_seconds=data.encoding["seconds"],
                   setup_and_validation_s=time.perf_counter()-start, epochs=[])
     report(folder/"run.json",result)
@@ -180,7 +191,7 @@ def run(name, epochs, microbatch, stock):
             errors.append(mse)
             durations.append(time.perf_counter()-tick)
             if len(errors)%25 == 0:
-                print(f"Epoch {epoch+1} {step+BATCH}/500, MSE {np.mean(errors):.6f}, "
+                print(f"Epoch {epoch+1} {step+BATCH}/{len(order)}, MSE {np.mean(errors):.6f}, "
                       f"{(step+BATCH)/sum(durations):.2f} sprites/s",flush=True)
         elapsed = time.perf_counter()-start_epoch
         validation = evaluate(net,data,microbatch)

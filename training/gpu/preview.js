@@ -1,5 +1,5 @@
 // Apply the editor's usual finishing pass to both rows.
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { PNG } from 'pngjs'
 import { render, settings } from '../../assets.js'
@@ -7,13 +7,19 @@ import { finishIcon } from '../../reference.js'
 const folder = process.argv[2]
 const read = (name) => readFileSync(join(folder, name))
 const prompts = JSON.parse(read('prompts.json'))
+const seeds = existsSync(join(folder, 'replay.json')) ? JSON.parse(read('replay.json')).seeds : null
 const board = new PNG({ width: 160 * prompts.length, height: 320 })
 const changed = prompts.map(() => 0)
 for (const [row, variant] of ['base', 'adapter'].entries()) {
   const bytes = read(variant + '.rgba')
   if (bytes.length !== prompts.length * 4096) throw Error('Unexpected RGBA length')
   for (const [i, prompt] of prompts.entries()) {
-    const s = settings.parse({ kind: 'Icon', size: 32, prompt, seed: 4511 + i * 10 })
+    const s = settings.parse({
+      kind: 'Icon',
+      size: 32,
+      prompt,
+      seed: seeds?.[i] ?? 4511 + i * 10,
+    })
     const a = finishIcon(s, bytes.subarray(i * 4096, (i + 1) * 4096), null, [], 1)
     const pic = PNG.sync.read(render(a, 5).png)
     const bg = i % 2 ? [48, 50, 70, 255] : [37, 40, 58, 255]
