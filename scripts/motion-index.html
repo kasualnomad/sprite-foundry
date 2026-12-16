@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sprite Foundry · Motion kit</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #151a1e;
+        color: #faf7ec;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+        margin: 0;
+      }
+      main {
+        max-width: 940px;
+        margin: 7vh auto;
+        padding: 0 24px;
+      }
+      small {
+        font:
+          600 13px ui-monospace,
+          monospace;
+        color: #ffcb82;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 48px);
+        letter-spacing: -1.5px;
+        margin: 10px 0;
+        line-height: 1.1;
+      }
+      p {
+        color: #bccacf;
+        max-width: 72ch;
+        margin: 12px 0;
+      }
+      section {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin: 28px 0;
+      }
+      a {
+        background: #222b30;
+        color: inherit;
+        border: 1px solid #414d52;
+        border-radius: 10px;
+        overflow: hidden;
+        text-decoration: none;
+      }
+      a:hover,
+      a:focus-visible {
+        outline: 2px solid #ffcb82;
+        outline-offset: 3px;
+      }
+      .stage {
+        display: grid;
+        place-items: center;
+        background: #afc5bd;
+        border-bottom: 12px solid #354559;
+        padding: 16px 0 0;
+      }
+      a:nth-child(2) .stage {
+        background: #cec4ad;
+      }
+      a:last-child .stage {
+        background: #a1bec8;
+      }
+      .frame {
+        display: block;
+        width: 192px;
+        height: 180px;
+        overflow: hidden;
+      }
+      img {
+        display: block;
+        width: 1200%;
+        image-rendering: pixelated;
+        animation: walk 0.8s steps(12) infinite;
+      }
+      @keyframes walk {
+        to {
+          transform: translateX(-100%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        img {
+          animation: none;
+        }
+      }
+      strong,
+      span {
+        display: block;
+      }
+      strong {
+        margin: 16px 18px 0;
+        font-size: 19px;
+      }
+      span {
+        margin: 4px 18px 18px;
+        color: #c8d4d6;
+        font-size: 14px;
+      }
+      strong::after {
+        content: ' →';
+        color: #ffcb82;
+      }
+      code {
+        color: #f8d79c;
+        overflow-wrap: anywhere;
+      }
+      @media (max-width: 700px) {
+        section {
+          grid-template-columns: 1fr;
+        }
+        main {
+          max-width: 420px;
+          margin-top: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Sprite Foundry / Motion kit</small>
+      <h1>Inside a walk cycle</h1>
+      <p>
+        Pick a sprite to step through its 12 poses. Hide the near arm to see the bag underneath,
+        then switch directions. Each full stride takes 0.8 seconds.
+      </p>
+      <section>
+        <a href="briar-64/preview.html"
+          ><div class="stage">
+            <div class="frame"><img src="briar-64/strips/Walk_E.png" alt="" /></div>
+          </div>
+          <strong>Briar · 64 × 64</strong><span>Walk, idle and two stills</span></a
+        >
+        <a href="briar-32/preview.html"
+          ><div class="stage">
+            <div class="frame"><img src="briar-32/strips/Walk_E.png" alt="" /></div>
+          </div>
+          <strong>Briar · 32 × 32</strong><span>Walk, idle and two stills</span></a
+        >
+        <a href="pip/preview.html"
+          ><div class="stage">
+            <div class="frame"><img src="pip/strips/Walk_E.png" alt="" /></div>
+          </div>
+          <strong>Pip · 32 × 32</strong><span>Walk left and right</span></a
+        >
+      </section>
+      <p>
+        <b>In your engine</b> load <code>atlas.png</code> with <code>clips.json</code> from the same
+        folder. Use nearest-neighbor sampling. Each clip also has its own PNG strip or individual
+        frames.
+      </p>
+      <p>
+        <b>To change a drawing</b> repaint <code>pip/cels/Bag.png</code> and follow the rebuild
+        steps in <code>README.txt</code>. The previews work offline, even without the editor.
+      </p>
+    </main>
+  </body>
+</html>

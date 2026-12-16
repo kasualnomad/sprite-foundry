@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, existsSync } from 'node:fs'
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -38,6 +38,48 @@ try {
   const demo = JSON.parse(run([cli, 'demo', join(base, 'godot')]))
   assert.ok(demo.files.includes('animations.tres'))
   assert.ok(demo.files.includes('atlas.json') && demo.files.includes('clips.json'))
+  const pip = join(base, 'pip')
+  const motion = JSON.parse(
+    run([cli, 'compose-sprites', join(folder, 'examples', 'pip.json'), pip]),
+  )
+  assert.ok(motion.files.includes('preview.html') && motion.files.includes('cels/Bag.png'))
+  const rebuilt = join(base, 'rebuilt')
+  run([cli, 'compose-sprites', join(pip, 'motion.json'), rebuilt, '--cels'])
+  assert.deepEqual(readFileSync(join(pip, 'atlas.png')), readFileSync(join(rebuilt, 'atlas.png')))
+  for (const size of [32, 64]) {
+    const out = join(base, 'briar-' + size)
+    run([cli, 'compose-sprites', join(folder, 'examples', 'briar-' + size + '.json'), out])
+    const sheet = JSON.parse(readFileSync(join(out, 'clips.json')))
+    assert.equal(sheet.clips.length, 6)
+    assert.equal(sheet.clips.find((c) => c.name === 'Walk_E').frames.length, 12)
+  }
+  const plan = join(base, 'plan.json')
+  writeFileSync(
+    plan,
+    JSON.stringify({
+      name: 'Pip',
+      fps: 15,
+      sizes: [32, 64],
+      sheets: [
+        {
+          file: 'pip/strips/Walk_E.png',
+          columns: 12,
+          rows: 1,
+          action: 'Walk',
+          dir: 'E',
+          align: 'grid',
+        },
+      ],
+    }),
+  )
+  const prepared = JSON.parse(run([cli, 'prepare-sprites', plan, join(base, 'prepared')]))
+  assert.deepEqual(
+    prepared.outputs.map((o) => [o.size, o.clips[0].frames]),
+    [
+      [32, 12],
+      [64, 12],
+    ],
+  )
   await client.connect(
     new StdioClientTransport({ ...connection, env: { ...env, ...connection.env } }),
   )
@@ -54,7 +96,9 @@ try {
   const kit = JSON.parse(items.content[0].text)
   assert.equal(kit.versions.length, 8)
   assert.ok(existsSync(join(kit.folder, 'items.png')))
-  console.log('Packaged desktop, native runtime, CLI, atlas, item kit, Godot and MCP passed.')
+  console.log(
+    'Packaged desktop, native runtime, CLI, motion, sheets, atlas, item kit, Godot and MCP passed.',
+  )
 } finally {
   await client.close()
   rmSync(base, { recursive: true, force: true })

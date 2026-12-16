@@ -15,6 +15,13 @@ Choose **Export → Any engine · PNG atlas**, run `node cli.js export ID ./out 
 
 For split export pick **PNG frames and strips**, pass `--frames` instead of `--portable`, or set `split: true` on `export_portable`. It includes all four base files. Static assets get individual PNGs and no redundant strips. Put each asset in a separate directory. Paths inside the metadata are relative. Keep the source for revision work and copy just your runtime files into the game.
 
+## Layered and converted assets
+
+[Layered animations](guide.md#compose-layered-animations) and [prepared PNG sheets](guide.md#prepare-external-sprite-sheets) use the same runtime files. Each export includes the atlas, both manifests, individual frames and strips. Import a clip from `editable/` for frame-by-frame painting. These outputs use per-clip files in place of a combined `source.json`.
+
+- **Layered motion** keeps drawings and pose timing in `motion.json`, exports individual PNGs in `cels/` and includes a standalone `preview.html`. Use the recipe's pivot from `clips.json` in your game.
+- **Prepared sheets** put the exports under `32/` or `64/` and record placement and palette details in `report.json`. Keep the original plan and PNG sheets for a rebuild.
+
 ## clips.json
 
 The root has `version` (integer 1), `name`, `kind` (Actor, Import, Icon or Tiles), `image`, `origin` (top-left), integer `width` and `height` in pixels, `pivot` as [x, y] in a single cell and a `clips` array. For tiles it also has `cornerBits`. Group by the original `action` and `dir` fields. Use the returned `name` for animation keys and `frames[].key` for texture lookup. Keys are sanitized and deduplicated for filenames. Use them as given, including for non-English and custom actions.

@@ -18,6 +18,7 @@ const inputs = [
   'assets.js',
   'cli.js',
   'commands.js',
+  'compose.js',
   'desktop.js',
   'diffusion.js',
   'godot.js',
@@ -32,6 +33,7 @@ const inputs = [
   'reference.js',
   'revisions.js',
   'server.js',
+  'sheets.js',
   'package.json',
   'package-lock.json',
   'LICENSE',
@@ -73,6 +75,11 @@ try {
       return !!match && (match[1] !== platform || (!!match[2] && match[2] !== arch))
     },
   })
+  // Keep recipes beside the launcher so artists can edit them outside the app.
+  await mkdir(join(folder, 'examples'), { recursive: true })
+  for (const recipe of ['pip.json', 'briar-32.json', 'briar-64.json']) {
+    await cp(join('examples', recipe), join(folder, 'examples', recipe))
+  }
   if (mac) {
     const bundle = join(folder, name + '.app')
     await writeFile(

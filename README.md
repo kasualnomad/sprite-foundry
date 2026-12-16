@@ -1,14 +1,51 @@
 # Sprite Foundry
 
-A local pixel art editor and command-line toolkit for 2D games. Draw a character, animate it in eight directions, then export **PNG textures and plain JSON** for your engine. Artists, build scripts and AI assistants work with the same editable files.
+Make pixel art and animation for 2D games. Paint a sprite in the desktop editor, build a walk cycle from reusable drawings, or turn a transparent PNG sheet into an atlas. Artists and AI assistants can work on the same local files. Your game only needs the exported images and timing data.
 
-**[Download the starter kit](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Starter.zip)** · [Windows x64](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-windows-x64.zip) · [Mac · Apple Silicon](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-macos-arm64.zip) · [CLI](#run-headless) · [Format reference](docs/portable.md) · [User guide](docs/guide.md)
+**[Download the motion kit](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Motion.zip)** · [Windows x64](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-windows-x64.zip) · [Mac · Apple Silicon](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-macos-arm64.zip) · [Run from source](#run-from-source) · [User guide](docs/guide.md)
+
+[![Briar walking at 64 and 32 pixels, with a yellow scarf and leather satchel](docs/briar.gif)](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Motion.zip)
+
+**Try the new layered animations in 1.6.** Unzip the motion kit and open **index.html** in a browser. Pick Briar, slow the walk down and hide the near arm to see the bag behind it. The kit works offline without installing the app or downloading any models.
+
+| Character | What you can try | Editable recipes |
+| --- | --- | --- |
+| Briar | Two separately drawn sizes, a 12-frame walk, a breathing idle with a blink, and front and back stills | [64×64](examples/briar-64.json) · [32×32](examples/briar-32.json) |
+| Pip | A frog courier with a shared satchel drawing. Repaint it once to change the whole walk. | [32×32](examples/pip.json) |
+
+Both characters walk horizontally at 15 fps. Left-facing clips mirror the right-facing artwork. Briar started as an AI-assisted character design. The movement and individual parts were authored for the pixel grid. The [eight-direction ranger](#how-animation-works) uses a separate built-in rig.
+
+[Layered animation](#animate-a-character-in-layers) · [PNG sheet conversion](#prepare-artwork-from-an-image-model-or-artist) · [Engine examples](#bring-sprites-into-your-engine) · [AI assistants](#work-with-an-ai-assistant) · [Headless CLI](#run-headless)
+
+## Animate a character in layers
+
+![Pip, a frog courier with a red scarf, walking to the right](docs/pip.gif)
+
+Both desktop downloads include a command-line launcher and an `examples` folder. Run the command for your platform from the extracted folder. For a source checkout, [install the dependencies first](#run-from-source).
+
+| Platform | Build Pip in a new folder |
+| --- | --- |
+| Windows PowerShell | `.\sprite-foundry.cmd compose-sprites examples/pip.json pip` |
+| macOS Terminal | `./sprite-foundry compose-sprites examples/pip.json pip` |
+| Source checkout | `node cli.js compose-sprites examples/pip.json pip` |
+
+1. Open `pip/preview.html`. Step through the poses or switch directions. The layer switches only affect the preview.
+2. Paint a new clasp on `pip/cels/Bag.png`. Keep the canvas size and use opaque or transparent pixels.
+3. Use the same launcher with `compose-sprites pip/motion.json revised --cels`. Open `revised/preview.html` to inspect the change in both directions.
+
+The updated `motion.json` embeds all the drawings, their positions and timing. An agent can edit that file and rebuild without `--cels`. To retouch one frame in the desktop editor, import `editable/Walk_E.json`. That clip is flattened and independent of the layered source.
+
+[Recipe format and artist workflow](docs/guide.md#compose-layered-animations) · [Rebuild the motion kit](scripts/package-motion.js)
+
+## Prepare artwork from an image model or artist
+
+Start with a transparent PNG grid and a [sheet plan](docs/guide.md#prepare-external-sprite-sheets). Run `node cli.js prepare-sprites plan.json built` from source, or use the desktop launcher above. The converter aligns poses, shares a palette across frames and writes 32×32 and 64×64 atlases, strips and editable clips. It uses the poses you supply. Draw any missing directions or ask an image model to create them first.
+
+## Bring sprites into your engine
 
 [![Sprite Foundry atlas player showing the Tidepool Ranger running southeast above an eight-frame timeline](docs/atlas-player.png)](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Starter.zip)
 
-**Try it without installing anything.** Unzip the [starter kit](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Starter.zip) and open **index.html**. Scrub the ranger's jump, change direction, inspect a spinning coin or select a terrain tile. The player runs offline. Use **Open atlas** to inspect your own `atlas.png` and `clips.json` together.
-
-## Bring sprites into your engine
+The [engine starter kit](https://github.com/kasualnomad/sprite-foundry/releases/latest/download/Sprite-Foundry-Starter.zip) includes a second offline player and sample importers. Open **index.html** and choose **Open atlas** to try your own `atlas.png` and `clips.json` together. You can also load any character from the motion kit.
 
 Choose **Export → Any engine · PNG atlas**. For visual importers, choose **PNG frames and strips** to include separate, numbered images. The portable files have no runtime dependency on Sprite Foundry. Engines with a custom asset pipeline can use the [format specification](docs/portable.md).
 
@@ -85,11 +122,15 @@ Each theme includes eight transparent PNGs, a 128×64 atlas, frame coordinates a
 - **Animation.** The character rig samples keyframes for arms, stride, lift and other pose controls, then draws each facing to a pixel grid. Artists can edit individual frames or replace a palette color across every clip. The rig is designed for the included traveler. Imported strips and prompt-generated icons have no automatic skeleton. [Motion controls](docs/guide.md#animate-a-character)
 - **Local generation.** Optional ONNX models generate 16×16, 32×32 and 64×64 stills. The comparison mode scores four consecutive seeds for silhouette, contrast and stray colors. Shaded 64 px transparent cutouts start from the 32 px design. Reference modes preserve colors or constrain the outline. [Compare 96 generated drafts across 24 prompts](docs/guide.md#compare-sprite-drafts) or [try reference modes](docs/guide.md#use-a-reference-image).
 - **Terrain.** A four-bit corner mask chooses one of sixteen 16×16 tiles. Adjacent cells sharing corner values share boundary pixels. [Tile example](docs/tiles.png)
-- **Storage.** Saved versions contain the sheet, metadata and editable source. Each handoff records a parent ID and note. The CLI and MCP use [the same command implementations](commands.js). The atlas writer is [plain JavaScript](portable.js).
+- **Storage.** Saved versions contain the sheet, metadata and editable source. Each handoff records a parent ID and note. Library tools share [one CLI and MCP implementation](commands.js). The atlas writer is [plain JavaScript](portable.js).
 
 ## Work with an AI assistant
 
-In **Setup**, choose your assistant. Commands use the editor's library and enable the server across your projects.
+For file-based animation, give your assistant a recipe and access to the [local CLI](#animate-a-character-in-layers). The two file commands run directly in a terminal. Try this request with Codex, Claude Code or Antigravity.
+
+> Use compose-sprites with examples/briar-64.json. Change the scarf to blue, keep the face, pivot and timing unchanged, and build a new folder. Check the walk in both directions and give me the preview and atlas paths.
+
+For library tools over MCP, open **Setup** and choose your assistant. Commands use the editor's library and enable the server across your projects.
 
 | Assistant | Connect once |
 | --- | --- |
