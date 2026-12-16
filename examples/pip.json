@@ -1,0 +1,343 @@
+{
+  "name": "Pip",
+  "size": 32,
+  "pivot": [
+    16,
+    30
+  ],
+  "fps": 15,
+  "palette": {
+    "A": "#1c152a",
+    "B": "#fc6744",
+    "C": "#bc3145",
+    "D": "#3d7890",
+    "F": "#18384d",
+    "G": "#a9cf52",
+    "H": "#538450",
+    "I": "#fff1bf",
+    "J": "#629d42",
+    "K": "#ab5439",
+    "L": "#484464",
+    "M": "#643146",
+    "N": "#285970",
+    "O": "#322037",
+    "P": "#793c37",
+    "Q": "#e6ef82",
+    "R": "#f6994d",
+    "S": "#76ced3"
+  },
+  "cels": {
+    "Head": [
+      "...AAAAA....AAAA...",
+      "..AGGQQGA..AGGQGA..",
+      ".AGQIIIIAGAAGIIIAA.",
+      ".AGIIIAIAGGIIIAIIA.",
+      ".AGIIAAIAGQIIAAIIA.",
+      ".AJGIAAIJGJGIAAIJA.",
+      ".AJJGGGGGGGGGGGGGAA",
+      "AJHJJJGGGGGGGGAGGGA",
+      "AJHJBRJAGGGGGGGGGJA",
+      "AHHJJJJJAAAAAAAAAA.",
+      ".AHHJQQQIIIIIIIIA..",
+      "..AHHJQQQQQIIIAA...",
+      "...AAHHJJJJJJAA....",
+      ".....AAAAAAAA......"
+    ],
+    "Body": ["..AAAAAAA", ".ADDDDDNFA", ".ADNNNMNFA", ".ANMMFNFFA", ".APPPPAACA", "AANNNNNNAA", ".AFFFFAA", "..AAAA"],
+    "Scarf": ["......AAAAAAA", "...AAABBBBBBBA", ".AABBCCAAACCA", "ABBBBAA...AA", "AAAA"],
+    "ScarfB": ["....AAAAAAAAA", ".AAABBBBBBBBBA", "ABBBBCCAAACCA", "ACAAAAA...AA", "AA"],
+    "Bag": [".AAAA", "ARKKKA", "AKIRMA", "APMMPA", ".AAAA"],
+    "Flat": [".AAA", "AKRKA", "AMKKKA", ".AAAA"],
+    "Point": [".AAA", "AKRKAAA", "AMKKKA", ".AAAA"],
+    "Tip": ["..AA", ".ARKA", "AMKKA", ".AAAA"],
+    "Bend": ["..AAA", ".ARKA", "AMMKA", ".AAAA"],
+    "Fist": [".AA", "AQGA", "AJGA", ".AA"],
+    "DarkFist": [".AA", "AJJA", "AHJA", ".AA"],
+    "FarArm6": ["..A..", ".AFA.", "AMMMA", ".AFA.", "..A.."],
+    "FarArm7": ["..A..", ".AFA.", "AMMMA", ".AFA.", "..A.."],
+    "FarArm8": ["..A..", ".AFA.", "AFFFA", "AMMMA", ".AFA.", "..A.."],
+    "FarArm9": ["...A..", "..AFA.", ".AFFFA", "AMMMA.", ".AFA..", "..A..."],
+    "FarArm10": ["....AA..", "..AAFFA.", ".AFFFFFA", "AMMMFFA.", ".AFFAA..", "..AA...."],
+    "FarArm11": [".....AA..", "..AAAFFA.", ".AFFFFFFA", "AMMMFFFA.", ".AFFFAA..", "..AAA...."],
+    "FarArm0": [".....AA..", "..AAAFFA.", ".AFFFFFFA", "AMMMFFFA.", ".AFFFAA..", "..AAA...."],
+    "FarArm1": [".....AA..", "..AAAFFA.", ".AFFFFFFA", "AMMMFFFA.", ".AFFFAA..", "..AAA...."],
+    "FarArm2": ["....AA..", "..AAFFA.", ".AFFFFFA", "AMMMFFA.", ".AFFAA..", "..AA...."],
+    "FarArm3": ["....A..", "..AAFA.", ".AFFFFA", "AMMMFA.", ".AFFA..", "..AA..."],
+    "FarArm4": ["...A..", "..AFA.", ".AFFFA", "AMMMA.", ".AFA..", "..A..."],
+    "FarArm5": ["..A..", ".AFA.", "AFFFA", "AMMMA", ".AFA.", "..A.."],
+    "DarkTip": ["..AA", ".AMPA", "AOPPA", ".AAAA"],
+    "FarLeg6": [
+      "......A..",
+      ".....AOA.",
+      "....AOOOA",
+      "...AOOOA.",
+      "...AOOOA.",
+      "..AOOOA..",
+      ".AOOOA...",
+      "AOOOA....",
+      ".AOA.....",
+      "..A......"
+    ],
+    "DarkBend": ["..AAA", ".AMPA", "AOOPA", ".AAAA"],
+    "FarLeg7": [".......A..", "......AOA.", ".....AOOOA", "..AAAOOOOA", ".AOOOOOOA.", "AOOOOOOA..", ".AOOOAA...", "..AAA....."],
+    "FarLeg8": [".....A..", "....AOA.", "..AAOOOA", ".AOOOOOA", "AOOOOOA.", ".AOOAA..", "..AA...."],
+    "FarLeg9": ["...A...", "..AOA..", ".AOOOA.", "..AOOOA", ".AOOOOA", "AOOOOA.", ".AOOA..", "..AA..."],
+    "DarkFlat": [".AAA", "APMPA", "AOPPPA", ".AAAA"],
+    "FarLeg10": ["..A....", ".AOA...", "AOOOA..", ".AOOOA.", "..AOOOA", "..AOOOA", "...AOA.", "....A.."],
+    "DarkPoint": [".AAA", "APMPAAA", "AOPPPA", ".AAAA"],
+    "FarLeg11": ["..A......", ".AOAA....", "AOOOOA...", ".AOOOOA..", "..AOOOOA.", "...AAOOOA", "....AOOOA", ".....AOA.", "......A.."],
+    "FarLeg0": [
+      "..A......",
+      ".AOA.....",
+      "AOOOA....",
+      ".AOOOA...",
+      "..AOOOA..",
+      "...AOOOA.",
+      "...AOOOA.",
+      "....AOOOA",
+      ".....AOA.",
+      "......A.."
+    ],
+    "FarLeg1": ["..A.....", ".AOA....", "AOOOA...", ".AOOOA..", "..AOOOA.", "...AOOOA", "...AOOOA", "....AOA.", ".....A.."],
+    "FarLeg2": ["..A....", ".AOA...", "AOOOA..", ".AOOOA.", ".AOOOA.", "..AOOOA", "..AOOOA", "...AOA.", "....A.."],
+    "FarLeg3": ["..A..", ".AOA.", "AOOOA", "AOOOA", "AOOOA", "AOOOA", "AOOOA", "AOOOA", ".AOA.", "..A.."],
+    "FarLeg4": ["...A..", "..AOA.", ".AOOOA", ".AOOOA", "AOOOA.", "AOOOA.", "AOOOA.", "AOOOA.", ".AOA..", "..A..."],
+    "FarLeg5": [".....A..", "....AOA.", "...AOOOA", "..AOOOA.", "..AOOOA.", ".AOOOA..", ".AOOOA..", "AOOOA...", ".AOA....", "..A....."],
+    "NearLeg0": [
+      "..A......",
+      ".ALA.....",
+      "ALLLA....",
+      ".ALLLA...",
+      "..ALLLA..",
+      "...ALLLA.",
+      "...ALLLA.",
+      "....ALLLA",
+      ".....ALA.",
+      "......A.."
+    ],
+    "NearLeg1": ["..A.....", ".ALA....", "ALLLA...", ".ALLLA..", "..ALLLA.", "...ALLLA", "...ALLLA", "....ALA.", ".....A.."],
+    "NearLeg2": ["..A....", ".ALA...", "ALLLA..", ".ALLLA.", ".ALLLA.", "..ALLLA", "..ALLLA", "...ALA.", "....A.."],
+    "NearLeg3": ["..A..", ".ALA.", "ALLLA", "ALLLA", "ALLLA", "ALLLA", "ALLLA", "ALLLA", ".ALA.", "..A.."],
+    "NearLeg4": ["...A..", "..ALA.", ".ALLLA", ".ALLLA", "ALLLA.", "ALLLA.", "ALLLA.", "ALLLA.", ".ALA..", "..A..."],
+    "NearLeg5": [".....A..", "....ALA.", "...ALLLA", "..ALLLA.", "..ALLLA.", ".ALLLA..", ".ALLLA..", "ALLLA...", ".ALA....", "..A....."],
+    "NearLeg6": [
+      "......A..",
+      ".....ALA.",
+      "....ALLLA",
+      "...ALLLA.",
+      "...ALLLA.",
+      "..ALLLA..",
+      ".ALLLA...",
+      "ALLLA....",
+      ".ALA.....",
+      "..A......"
+    ],
+    "NearLeg7": [".......A..", "......ALA.", ".....ALLLA", "..AAALLLLA", ".ALLLLLLA.", "ALLLLLLA..", ".ALLLAA...", "..AAA....."],
+    "NearLeg8": [".....A..", "....ALA.", "..AALLLA", ".ALLLLLA", "ALLLLLA.", ".ALLAA..", "..AA...."],
+    "NearLeg9": ["...A...", "..ALA..", ".ALLLA.", "..ALLLA", ".ALLLLA", "ALLLLA.", ".ALLA..", "..AA..."],
+    "NearLeg10": ["..A....", ".ALA...", "ALLLA..", ".ALLLA.", "..ALLLA", "..ALLLA", "...ALA.", "....A.."],
+    "NearLeg11": ["..A......", ".ALAA....", "ALLLLA...", ".ALLLLA..", "..ALLLLA.", "...AALLLA", "....ALLLA", ".....ALA.", "......A.."],
+    "NearArm0": ["....A..", "..ASDA.", ".SSDDDA", "AIIIDA.", ".ADDA..", "..AA..."],
+    "NearArm1": ["....A..", "..ASDA.", ".SSDDDA", "AIIIDA.", ".ADDA..", "..AA..."],
+    "NearArm2": ["...A..", "..SDA.", ".SDDDA", "AIIIA.", ".ADA..", "..A..."],
+    "NearArm3": ["..A..", ".SDA.", "ASDDA", "AIIIA", ".ADA.", "..A.."],
+    "NearArm4": ["..A...", ".SDA..", "ADSDA.", ".AIIIA", "..ADA.", "...A.."],
+    "NearArm5": ["..A....", ".SDAA..", "ADSSDA.", ".ADIIIA", "..ADDA.", "...AA.."],
+    "NearArm6": ["..AAA..", ".SSSDA.", "ADDIIIA", ".ADDDA.", "..AAA.."],
+    "NearArm7": ["..AAA..", ".SSSDA.", "ADDIIIA", ".ADDDA.", "..AAA.."],
+    "NearArm8": ["..A....", ".SDAA..", "ADSSDA.", ".ADIIIA", "..ADDA.", "...AA.."],
+    "NearArm9": ["..A...", ".SDA..", "ADSDA.", ".AIIIA", "..ADA.", "...A.."],
+    "NearArm10": ["...A..", "..SDA.", ".SDDDA", "AIIIA.", ".ADA..", "..A..."],
+    "NearArm11": ["....A..", "..ASDA.", ".SSDDDA", "AIIIDA.", ".ADDA..", "..AA..."]
+  },
+  "clips": [
+    {
+      "action": "Walk",
+      "dir": "E",
+      "mirror": true,
+      "frames": 12,
+      "layers": [
+        {
+          "name": "Far arm",
+          "poses": [
+            ["FarArm6", 16, 17],
+            ["FarArm7", 16, 18],
+            ["FarArm8", 16, 18],
+            ["FarArm9", 15, 17],
+            ["FarArm10", 13, 17],
+            ["FarArm11", 12, 17],
+            ["FarArm0", 12, 17],
+            ["FarArm1", 12, 18],
+            ["FarArm2", 13, 18],
+            ["FarArm3", 14, 17],
+            ["FarArm4", 15, 17],
+            ["FarArm5", 16, 17]
+          ]
+        },
+        {
+          "name": "Far hand",
+          "poses": [
+            ["DarkFist", 20, 19],
+            ["DarkFist", 20, 20],
+            ["DarkFist", 19, 21],
+            ["DarkFist", 17, 22],
+            ["DarkFist", 14, 22],
+            ["DarkFist", 12, 21],
+            ["DarkFist", 11, 21],
+            ["DarkFist", 12, 22],
+            ["DarkFist", 13, 22],
+            ["DarkFist", 15, 22],
+            ["DarkFist", 17, 21],
+            ["DarkFist", 19, 20]
+          ]
+        },
+        {
+          "name": "Far leg",
+          "poses": [
+            ["FarLeg6", 10, 20],
+            ["FarLeg7", 9, 21],
+            ["FarLeg8", 11, 21],
+            ["FarLeg9", 13, 20],
+            ["FarLeg10", 14, 20],
+            ["FarLeg11", 14, 20],
+            ["FarLeg0", 14, 20],
+            ["FarLeg1", 14, 21],
+            ["FarLeg2", 14, 21],
+            ["FarLeg3", 14, 20],
+            ["FarLeg4", 13, 20],
+            ["FarLeg5", 11, 20]
+          ]
+        },
+        {
+          "name": "Far boot",
+          "poses": [
+            ["DarkTip", 10, 26],
+            ["DarkBend", 9, 25],
+            ["DarkBend", 11, 24],
+            ["DarkTip", 13, 24],
+            ["DarkFlat", 16, 24],
+            ["DarkPoint", 18, 25],
+            ["DarkPoint", 18, 26],
+            ["DarkFlat", 17, 26],
+            ["DarkFlat", 16, 26],
+            ["DarkFlat", 14, 26],
+            ["DarkFlat", 13, 26],
+            ["DarkTip", 11, 26]
+          ]
+        },
+        {
+          "name": "Near leg",
+          "poses": [
+            ["NearLeg0", 14, 20],
+            ["NearLeg1", 14, 21],
+            ["NearLeg2", 14, 21],
+            ["NearLeg3", 14, 20],
+            ["NearLeg4", 13, 20],
+            ["NearLeg5", 11, 20],
+            ["NearLeg6", 10, 20],
+            ["NearLeg7", 9, 21],
+            ["NearLeg8", 11, 21],
+            ["NearLeg9", 13, 20],
+            ["NearLeg10", 14, 20],
+            ["NearLeg11", 14, 20]
+          ]
+        },
+        {
+          "name": "Near boot",
+          "poses": [
+            ["Point", 18, 26],
+            ["Flat", 17, 26],
+            ["Flat", 16, 26],
+            ["Flat", 14, 26],
+            ["Flat", 13, 26],
+            ["Tip", 11, 26],
+            ["Tip", 10, 26],
+            ["Bend", 9, 25],
+            ["Bend", 11, 24],
+            ["Tip", 13, 24],
+            ["Flat", 16, 24],
+            ["Point", 18, 25]
+          ]
+        },
+        {
+          "name": "Jacket",
+          "poses": [
+            ["Body", 11, 17],
+            ["Body", 11, 18],
+            ["Body", 11, 18],
+            ["Body", 11, 17],
+            ["Body", 11, 17],
+            ["Body", 11, 17]
+          ]
+        },
+        {
+          "name": "Messenger bag",
+          "poses": [
+            ["Bag", 8, 19],
+            ["Bag", 8, 19],
+            ["Bag", 8, 20],
+            ["Bag", 8, 20],
+            ["Bag", 8, 19],
+            ["Bag", 8, 19]
+          ]
+        },
+        {
+          "name": "Near arm",
+          "poses": [
+            ["NearArm0", 11, 17],
+            ["NearArm1", 11, 18],
+            ["NearArm2", 12, 18],
+            ["NearArm3", 13, 17],
+            ["NearArm4", 13, 17],
+            ["NearArm5", 13, 17],
+            ["NearArm6", 13, 17],
+            ["NearArm7", 13, 18],
+            ["NearArm8", 13, 18],
+            ["NearArm9", 13, 17],
+            ["NearArm10", 12, 17],
+            ["NearArm11", 11, 17]
+          ]
+        },
+        {
+          "name": "Near hand",
+          "poses": [
+            ["Fist", 10, 21],
+            ["Fist", 11, 22],
+            ["Fist", 12, 22],
+            ["Fist", 14, 22],
+            ["Fist", 16, 21],
+            ["Fist", 18, 20],
+            ["Fist", 19, 19],
+            ["Fist", 19, 20],
+            ["Fist", 18, 21],
+            ["Fist", 16, 22],
+            ["Fist", 13, 22],
+            ["Fist", 11, 21]
+          ]
+        },
+        {
+          "name": "Scarf",
+          "poses": [
+            ["ScarfB", 5, 16],
+            ["ScarfB", 5, 17],
+            ["ScarfB", 5, 17],
+            ["Scarf", 5, 16],
+            ["Scarf", 5, 16],
+            ["Scarf", 5, 16]
+          ]
+        },
+        {
+          "name": "Head",
+          "poses": [
+            ["Head", 7, 3],
+            ["Head", 7, 4],
+            ["Head", 7, 4],
+            ["Head", 7, 3],
+            ["Head", 7, 3],
+            ["Head", 7, 3]
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, readFile } from 'node:fs/promises'
+import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+import { PNG } from 'pngjs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { unzipSync } from 'fflate'
@@ -308,6 +310,44 @@ try {
   assert.deepEqual(errors, [])
   console.log(
     'Chrome passed • playback, directions, editing, undo, palette, AI, tiles, assistant setup, library, import and ZIP',
+  )
+  const { compose } = await import('../compose.js')
+  const pip = JSON.parse(await readFile('examples/pip.json'))
+  pip.name = 'Pip </script> & friends'
+  const bundlePreview = compose(pip)
+  const previewPath = join(folder, 'preview.html')
+  await writeFile(previewPath, bundlePreview['preview.html'])
+  await p.goto(pathToFileURL(previewPath).href)
+  await p.click('#frames button')
+  assert.equal(await p.textContent('#name'), pip.name)
+  const visible = () => p.locator('#main').evaluate((c) => c.toDataURL())
+  const full = await visible()
+  await p.locator('#layers input').first().uncheck()
+  assert.notEqual(await visible(), full)
+  await click('#all')
+  assert.equal(await visible(), full)
+  await click('#prev')
+  assert.equal(await p.textContent('#counter'), '12 / 12')
+  await click('#next')
+  assert.equal(await visible(), full)
+  for (const [i, dir] of ['E', 'W'].entries()) {
+    await p.selectOption('#clip', String(i))
+    const frames = await p
+      .locator('#frames canvas')
+      .evaluateAll((nodes) => nodes.map((c) => c.toDataURL().split(',')[1]))
+    assert.equal(frames.length, 12)
+    for (const [index, b64] of frames.entries()) {
+      const file = 'frames/Walk_' + dir + '_' + String(index).padStart(3, '0') + '.png'
+      const pixels = PNG.sync.read(Buffer.from(b64, 'base64')).data
+      assert.deepEqual(pixels, PNG.sync.read(bundlePreview[file]).data, file)
+    }
+  }
+  await click('#play')
+  await p.waitForFunction(() => document.getElementById('counter').textContent !== '1 / 12')
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.deepEqual(errors, [])
+  console.log(
+    'Chrome passed • offline layer controls, playback and 24 preview frames match exported PNGs',
   )
 } finally {
   await browser?.close()

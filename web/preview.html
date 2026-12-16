@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Sprite Foundry · Animation preview</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #f3f4e9;
+        background: #13181c;
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+        color-scheme: dark;
+      }
+      main {
+        max-width: 890px;
+        margin: auto;
+        padding: 4vh 24px;
+      }
+      header,
+      .row,
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header {
+        justify-content: space-between;
+        margin: 0 0 20px;
+      }
+      small,
+      output,
+      .meta {
+        font:
+          13px/1.5 ui-monospace,
+          monospace;
+        color: #bac4ca;
+      }
+      small {
+        color: #f5ca80;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+      }
+      h1 {
+        font-size: 26px;
+        margin: 4px 0 0;
+        overflow-wrap: anywhere;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0;
+      }
+      .work {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 246px;
+        gap: 16px;
+      }
+      .stage,
+      aside,
+      .bar,
+      button,
+      select {
+        background: #202930;
+        border: 1px solid #38444b;
+        border-radius: 9px;
+      }
+      .stage {
+        display: grid;
+        place-items: center;
+        position: relative;
+        padding: 28px 0 48px;
+        min-height: 340px;
+        background: #abc0b7;
+        color: #183033;
+      }
+      canvas {
+        image-rendering: pixelated;
+        display: block;
+        max-width: 100%;
+      }
+      #main {
+        width: 320px;
+      }
+      .native {
+        position: absolute;
+        left: 14px;
+        bottom: 10px;
+        display: flex;
+        gap: 9px;
+        align-items: end;
+        font: 12px monospace;
+      }
+      .stage.dark {
+        background: #374550;
+        color: #eef3e6;
+      }
+      .stage.grid {
+        background: repeating-conic-gradient(#dbdbd6 0 25%, #bebeb8 0 50%) 0 / 24px 24px;
+      }
+      button,
+      select {
+        font: inherit;
+        padding: 8px 12px;
+        color: inherit;
+        cursor: pointer;
+        max-width: 100%;
+      }
+      select {
+        padding-right: 6px;
+      }
+      button:hover,
+      select:hover,
+      #frames .current {
+        border-color: #edbb76;
+      }
+      #play {
+        background: #f1c37e;
+        color: #161a20;
+        font-weight: 700;
+        min-width: 83px;
+      }
+      .bar {
+        margin-top: 10px;
+        padding: 10px;
+        background: #1b2228;
+      }
+      #speed {
+        margin-left: auto;
+      }
+      aside {
+        padding: 16px;
+        max-height: 500px;
+        overflow: auto;
+      }
+      aside .row {
+        justify-content: space-between;
+        border-bottom: 1px solid #39454d;
+        padding-bottom: 12px;
+        margin-bottom: 8px;
+      }
+      #all {
+        padding: 3px 8px;
+        font-size: 13px;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 5px 0;
+        cursor: pointer;
+        overflow-wrap: anywhere;
+      }
+      label:hover {
+        color: #f7cc87;
+      }
+      input {
+        accent-color: #eabc78;
+        width: 16px;
+        height: 16px;
+        flex: none;
+        margin: 0;
+      }
+      #frames {
+        margin-top: 16px;
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+      }
+      #frames button {
+        flex: none;
+        padding: 2px 3px;
+        border: 2px solid transparent;
+        color: #bbc5ca;
+        font: 12px monospace;
+      }
+      #frames canvas {
+        width: 56px;
+        margin: 2px 0 4px;
+        background: #81968e;
+        border-radius: 4px;
+      }
+      #frames .current {
+        color: #fac47b;
+        background: #38322c;
+      }
+      #frames button:hover {
+        background: #394955;
+      }
+      p {
+        margin: 12px 0 0;
+      }
+      @media (max-width: 700px) {
+        main {
+          padding: 16px;
+        }
+        .work {
+          display: flex;
+          flex-direction: column;
+        }
+        .stage {
+          padding: 10px 0 50px;
+        }
+        aside {
+          order: 2;
+          max-height: 230px;
+        }
+        #main {
+          width: min(256px, 100%);
+        }
+        .bar {
+          gap: 6px;
+        }
+        .bar button,
+        .bar select {
+          padding: 7px 9px;
+        }
+        #play {
+          min-width: 65px;
+        }
+        #speed {
+          margin-left: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <small>Sprite Foundry / Motion</small>
+          <h1 id="name"></h1>
+        </div>
+        <div class="row">
+          <select id="clip" aria-label="Animation"></select>
+          <select id="backdrop" aria-label="Background">
+            <option value="">Sage</option>
+            <option value="dark">Slate</option>
+            <option value="grid">Checker</option>
+          </select>
+        </div>
+      </header>
+      <div class="work">
+        <section>
+          <div class="stage">
+            <canvas id="main" aria-label="Enlarged preview"></canvas>
+            <div class="native"><canvas id="native" aria-label="Native preview"></canvas>1×</div>
+          </div>
+          <div class="bar">
+            <button id="play">Pause</button>
+            <button id="prev" aria-label="Previous frame">◀</button>
+            <button id="next" aria-label="Next frame">▶</button>
+            <output id="counter"></output>
+            <select id="speed" aria-label="Playback speed">
+              <option value=".25">¼×</option>
+              <option value=".5">½×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+          </div>
+        </section>
+        <aside>
+          <div class="row">
+            <h2>Layers</h2>
+            <button id="all">Show all</button>
+          </div>
+          <div id="layers"></div>
+        </aside>
+      </div>
+      <div id="frames" aria-label="Frames"></div>
+      <p class="meta" id="meta"></p>
+      <p class="meta">
+        Layer visibility affects this preview only. Edit the PNGs in cels/ and rebuild with --cels
+        to apply artwork changes.
+      </p>
+    </main>
+    <script id="source" type="application/json">
+      __MOTION__
+    </script>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const spec = JSON.parse($('source').textContent)
+      const { size, fps } = spec
+      $('name').textContent = spec.name
+      $('meta').textContent = [
+        size + ' × ' + size + ' px',
+        fps + ' fps',
+        'Pivot (' + spec.pivot.join(', ') + ')',
+      ].join('   ·   ')
+      const clips = []
+      for (const c of spec.clips) {
+        clips.push(c)
+        if (c.mirror)
+          clips.push({
+            ...c,
+            dir: c.dir.replace(/[EW]/, (v) => (v === 'W' ? 'E' : 'W')),
+            flipped: true,
+          })
+      }
+      for (const [i, c] of clips.entries())
+        $('clip').add(new Option([c.action, c.dir].filter(Boolean).join(' · '), i))
+      const make = (canvas = document.createElement('canvas')) => {
+        canvas.width = canvas.height = size
+        return canvas
+      }
+      const source = new Map()
+      for (const [id, rows] of Object.entries(spec.cels)) {
+        const c = document.createElement('canvas')
+        c.width = Math.max(...rows.map((row) => row.length))
+        c.height = rows.length
+        const ctx = c.getContext('2d')
+        rows.forEach((row, y) =>
+          [...row].forEach((k, x) => {
+            if (k === '.') return
+            ctx.fillStyle = spec.palette[k]
+            ctx.fillRect(x, y, 1, 1)
+          }),
+        )
+        source.set(id, c)
+      }
+      const targets = [make($('main')), make($('native'))]
+      let clip,
+        frame,
+        checks,
+        buttons,
+        playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
+        then = 0
+      function draw() {
+        buttons.forEach((button, i) => {
+          const ctx = button.firstChild.getContext('2d')
+          ctx.clearRect(0, 0, size, size)
+          ctx.save()
+          if (clip.flipped) {
+            ctx.translate(size, 0)
+            ctx.scale(-1, 1)
+          }
+          clip.layers.forEach(({ poses }, index) => {
+            const pose = poses[i % poses.length]
+            if (pose && checks[index].checked) ctx.drawImage(source.get(pose[0]), pose[1], pose[2])
+          })
+          ctx.restore()
+        })
+        show(frame)
+      }
+      function show(i) {
+        buttons[frame].classList.remove('current')
+        frame = (i + clip.frames) % clip.frames
+        buttons[frame].classList.add('current')
+        $('counter').textContent = frame + 1 + ' / ' + clip.frames
+        for (const target of targets) {
+          const ctx = target.getContext('2d')
+          ctx.clearRect(0, 0, size, size)
+          ctx.drawImage(buttons[frame].firstChild, 0, 0)
+        }
+      }
+      function play(on) {
+        playing = on
+        then = performance.now()
+        $('play').textContent = playing ? 'Pause' : 'Play'
+      }
+      function step(i) {
+        play(false)
+        show(i)
+      }
+      function select() {
+        clip = clips[$('clip').selectedIndex]
+        frame = 0
+        $('layers').replaceChildren()
+        checks = clip.layers.map((l) => {
+          const item = document.createElement('label'),
+            check = document.createElement('input')
+          check.type = 'checkbox'
+          check.checked = true
+          check.onchange = draw
+          item.append(check, l.name)
+          $('layers').prepend(item)
+          return check
+        })
+        $('frames').replaceChildren()
+        buttons = Array.from({ length: clip.frames }, (_, i) => {
+          const button = document.createElement('button')
+          button.append(make(), String(i + 1))
+          button.onclick = () => step(i)
+          $('frames').append(button)
+          return button
+        })
+        play(playing)
+        draw()
+      }
+      $('all').onclick = () => {
+        checks.forEach((c) => (c.checked = true))
+        draw()
+      }
+      $('clip').onchange = select
+      $('backdrop').onchange = () =>
+        (document.querySelector('.stage').className = 'stage ' + $('backdrop').value)
+      $('play').onclick = () => play(!playing)
+      $('next').onclick = () => step(frame + 1)
+      $('prev').onclick = () => step(frame - 1)
+      const walk = clips.findIndex((c) => c.action === 'Walk' && c.frames > 1)
+      $('clip').selectedIndex =
+        walk >= 0
+          ? walk
+          : Math.max(
+              0,
+              clips.findIndex((c) => c.frames > 1),
+            )
+      select()
+      function tick(now) {
+        const delay = 1000 / (fps * Number($('speed').value))
+        if (playing && clip.frames > 1 && now - then >= delay) {
+          const steps = Math.floor((now - then) / delay)
+          then += steps * delay
+          show(frame + steps)
+        }
+        requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    </script>
+  </body>
+</html>

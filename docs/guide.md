@@ -151,6 +151,46 @@ The converter treats alpha below 128 as empty and rejects empty cells or artwork
 
 **Codex, Claude Code and Antigravity** can run the same CLI command from a checkout. Supply PNGs or use an available image tool first. A local vision model can review the finished frames. Verify dimensions and frame counts from the manifest and watch the loop at game size. The converter cannot infer unseen poses or repair inconsistent clothing.
 
+## Compose layered animations
+
+A cel is one small drawing, such as a boot or a face. Reuse it wherever it appears, with a different position on each frame. This keeps a character's design consistent across poses. An artist or agent supplies the drawings and motion. The command works offline and does not infer a skeleton from a flat sprite.
+
+![Pip the frog walking with a satchel and scarf](pip.gif)
+
+Start in this branch's source checkout with dependencies installed. Build [Pip's 12-frame walk](../examples/pip.json) and open `pip/preview.html` in a browser. Switch directions, slow playback, step through the poses or hide the near arm to see the bag behind it. The preview includes the artwork and works without a local server.
+
+```sh
+node cli.js compose-sprites examples/pip.json pip
+```
+
+### Edit the artwork
+
+1. Open `pip/cels/Bag.png` in a pixel editor and paint a different clasp. Keep the dimensions and use fully opaque or transparent pixels. The same drawing appears under the arm in both directions.
+2. Save the PNG, leave the rest of the `cels/` folder in place and run the command below. The `--cels` flag reads every drawing from that folder beside the input recipe. New RGB colors use free palette keys.
+3. Open `revised/preview.html`. The new `revised/motion.json` embeds your updated art. Keep it for subsequent edits or give it to an agent.
+
+```sh
+node cli.js compose-sprites pip/motion.json revised --cels
+```
+
+Without `--cels`, the command reads only the recipe. Use this mode after editing drawings or palette colors in JSON. Always write to a new output folder.
+
+For a game, load `atlas.png` with [the playback manifest](portable.md) or `atlas.json`. The export also includes individual frames and strips for multi-frame clips. Open a file from `editable/` in Sprite Foundry for final per-frame retouching. These clips are flattened. Retouching one won't update the layered recipe.
+
+### Author a motion recipe
+
+Give Codex, Claude Code or Antigravity the example JSON, a character reference and the intended actions. Ask the agent to preserve the pivot, draw the contact and passing poses, alternate near and far legs and reuse the same head, gear and hands. Review the silhouette at 1× and confirm the planted foot lands on the same ground line. A left-facing mirror reverses lettering, lighting and accessories. Draw a separate direction when those details matter.
+
+| Field | Convention |
+|---|---|
+| `name`, `size`, `fps`, `pivot` | One character per recipe, 32 or 64 pixels square, 1–24 fps. The pivot is an [x, y] anchor measured from the top left. All clips share it. |
+| `palette` | Map single letters or digits to six-digit RGB hex strings such as `"#efba00"`. Up to 62 keys, case-sensitive. |
+| `cels` | Map each drawing name to rows of palette keys. A dot is transparent. For example, `"Glint": [".A.", "AAA", ".A."]`. Each drawing can be up to 64×64. Use up to 256 names that remain distinct on case-insensitive filesystems. |
+| `clips` | Each clip has `action`, optional compass `dir`, `frames` (1–32) and `layers` in back-to-front order. Use `mirror: true` with E, W or a diagonal and a horizontally centered pivot to add the opposite horizontal facing. |
+| `layers` | Give each layer a `name` and `poses`. A pose such as `["Glint", 9, 13]` puts its upper left at x=9 and y=13. A `null` pose hides the layer. The list repeats from frame one and must divide the clip length evenly. Use one pose for a fixed drawing. |
+
+Start action and cel names with a letter and use only ASCII letters, digits, underscores and hyphens, up to 32 characters. Use up to 32 layers per clip and 32 source clips. The atlas budget is 128 cells including mirrors and empty cells at the ends of shorter rows. Recipes are limited to 2 MiB. The exporter rejects missing drawings, clipped opaque pixels, empty frames and duplicate clip names.
+
 ## Headless workflows
 
 The CLI and MCP server work without the editor running. Use `node cli.js` from the checkout, `.\sprite-foundry.cmd` from the Windows ZIP or `./sprite-foundry` from the Mac ZIP. Run `tools` for descriptions and `tools NAME` for an input schema. Pass a single JSON argument, `--file request.json` or `-` to read JSON from stdin. Successful CLI calls write JSON on stdout. On failure, check the exit code and read stderr. MCP also returns image previews for visual tools.

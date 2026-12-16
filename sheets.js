@@ -323,29 +323,34 @@ function convert(spec, images) {
       transparent: true,
       tracks,
     }
-    const baked = bake(asset)
-    baked.manifest.pivot = [size / 2, size - margin]
-    const bundle = portableFiles(asset, true, baked)
-    delete bundle['source.json']
-    for (const [i, track] of tracks.entries()) {
-      const clipName = baked.manifest.clips[i].name
-      const single = schema.parse({
-        ...asset,
-        name: spec.name.slice(0, 110) + ' · ' + clipName,
-        tracks: [track],
-      })
-      bundle['editable/' + clipName + '.json'] = Buffer.from(JSON.stringify(single))
-    }
+    const { files: bundle, manifest } = clipFiles(asset, [size / 2, size - margin])
     for (const [name, bytes] of Object.entries(bundle)) files[size + '/' + name] = bytes
     outputs.push({
       size,
       margin,
       palette,
-      clips: baked.manifest.clips.map((c) => ({ name: c.name, frames: c.frames.length })),
+      clips: manifest.clips.map((c) => ({ name: c.name, frames: c.frames.length })),
     })
   }
   files['report.json'] = Buffer.from(JSON.stringify({ name: spec.name, outputs, sources }, null, 2))
   return { files, outputs }
+}
+
+export function clipFiles(asset, pivot) {
+  const baked = bake(asset)
+  baked.manifest.pivot = pivot
+  const bundle = portableFiles(asset, true, baked)
+  delete bundle['source.json']
+  for (const [i, track] of asset.tracks.entries()) {
+    const clipName = baked.manifest.clips[i].name
+    const single = schema.parse({
+      ...asset,
+      name: asset.name.slice(0, 110) + ' · ' + clipName,
+      tracks: [track],
+    })
+    bundle['editable/' + clipName + '.json'] = Buffer.from(JSON.stringify(single))
+  }
+  return { files: bundle, manifest: baked.manifest }
 }
 
 export async function prepareFiles(path, destination) {

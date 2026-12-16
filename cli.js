@@ -56,6 +56,7 @@ async function main([name, arg, next, format, ...rest]) {
         '<command> [JSON | --file input.json | -]',
         'import source.json | sprite.png',
         'prepare-sprites plan.json new-folder',
+        'compose-sprites motion.json new-folder [--cels]',
         'export ID new-folder [--portable | --frames | --godot]',
         'demo new-folder [--portable | --frames | --godot]',
         'doctor',
@@ -75,6 +76,12 @@ async function main([name, arg, next, format, ...rest]) {
     const a = actor()
     for (const key of ['Run', 'Jump']) installClip(a, presets[key])
     return writeBundle(resolve(arg), bundle(a, next, true))
+  }
+  if (name === 'compose-sprites') {
+    if (!arg || !next || next === '--cels' || (format && format !== '--cels') || rest.length)
+      throw Error('Use compose-sprites motion.json new-folder [--cels]')
+    const { composeFiles } = await import('./compose.js')
+    return composeFiles(arg, next, format === '--cels')
   }
   if (name === 'prepare-sprites') {
     if (format || rest.length) throw Error('Use prepare-sprites plan.json new-folder')

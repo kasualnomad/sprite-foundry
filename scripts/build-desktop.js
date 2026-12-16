@@ -18,6 +18,7 @@ const inputs = [
   'assets.js',
   'cli.js',
   'commands.js',
+  'compose.js',
   'desktop.js',
   'diffusion.js',
   'godot.js',

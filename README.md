@@ -116,6 +116,12 @@ Handoffs are saved revisions on one machine. To work across machines, send the e
 
 On this research branch, `node cli.js prepare-sprites plan.json built` converts transparent PNG grids into native 32×32 and 64×64 character assets. Bring your own drawings or use an image generator with a character reference. The command aligns frames, reduces colors across poses and writes portable atlases, animation strips and editable clips locally. [Sample recipe and agent workflow](docs/guide.md#prepare-external-sprite-sheets)
 
+### Animate a character in layers
+
+![Pip, a frog courier with a red scarf, walking to the right](docs/pip.gif)
+
+Run `node cli.js compose-sprites examples/pip.json pip` from this branch and open `pip/preview.html`. Inspect the walk at game size, step through the frames and hide layers. Artists can repaint a shared PNG once and rebuild both directions. Agents can edit the same drawings and timing in a single JSON file. [Try the offline walkthrough](docs/guide.md#compose-layered-animations)
+
 ## Run headless
 
 The desktop ZIP includes a standalone command. From the extracted folder, run one of the following to create a portable character in a new folder, without opening a window.
